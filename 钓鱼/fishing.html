@@ -224,6 +224,8 @@ body::before{
   background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#9fb2a6}
 .tag.gold{background:rgba(201,162,39,.14);border-color:rgba(201,162,39,.4);color:#e6c877}
 .tag.red{background:rgba(200,80,60,.14);border-color:rgba(200,80,60,.4);color:#e5a08d}
+.tag.star{background:rgba(240,190,60,.2);border-color:rgba(240,190,60,.55);color:#ffd76a;font-weight:700}
+.tag.blue{background:rgba(90,180,255,.2);border-color:rgba(90,180,255,.6);color:#8fd0ff;font-weight:700}
 
 /* 地图卡片 */
 .spotgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -582,52 +584,52 @@ const SPOTS = [
 
 // layer = 该鱼活动水层占水柱的比例（0 = 水面，1 = 水底）
 const FISH = [
-  { id:"bleak", name:"鲦鱼", latin:"Alburnus alburnus", min:0.03, max:0.18,
+  { id:"bleak", name:"鲦鱼", latin:"Alburnus alburnus", min:0.03, max:0.18, star:0.13, blue:0.16,
     str:0.22, sta:0.45, price:150, xp:3, style:"darter", color:"#b9c6c9", minLen:9, maxLen:16,
     baits:{bread:1.0, worm:0.56, corn:0.06, bloodworm:0.42, shrimp:0.05, lure:0.10},
     hours:[[5,21]], layer:[0.02,0.38], layerName:"上层", spots:{reeds:6, pier:2, bay:1, creek:3} },
 
-  { id:"crucian", name:"鲫鱼", latin:"Carassius gibelio", min:0.10, max:0.85,
+  { id:"crucian", name:"鲫鱼", latin:"Carassius gibelio", min:0.10, max:0.85, star:0.60, blue:0.75,
     str:0.50, sta:0.70, price:90, xp:8, style:"steady", color:"#96a06a", minLen:12, maxLen:28,
     baits:{bread:0.95, worm:1.0, corn:0.90, bloodworm:0.46, shrimp:0.06, lure:0.02},
     hours:[[4,24]], layer:[0.55,1.0], layerName:"底层", spots:{reeds:12, pier:4, bay:2, creek:3} },
 
-  { id:"bream", name:"鳊鱼", latin:"Abramis brama", min:0.35, max:2.2,
+  { id:"bream", name:"鳊鱼", latin:"Abramis brama", min:0.35, max:2.2, star:1.6, blue:1.9,
     str:0.62, sta:0.95, price:85, xp:14, style:"steady", color:"#a8a888", minLen:22, maxLen:46,
     baits:{bread:0.55, worm:0.85, corn:0.95, bloodworm:0.55, shrimp:0.12, lure:0.03},
     hours:[[19,4]], layer:[0.62,1.0], layerName:"底层", spots:{reeds:5, pier:6, bay:3, creek:2} },
 
-  { id:"carp", name:"鲤鱼", latin:"Cyprinus carpio", min:1.2, max:7.5,
+  { id:"carp", name:"鲤鱼", latin:"Cyprinus carpio", min:1.2, max:7.5, star:5.2, blue:6.5,
     str:0.95, sta:1.40, price:45, xp:26, style:"slugger", color:"#c79a5a", minLen:38, maxLen:78,
     baits:{bread:0.42, worm:0.70, corn:1.0, bloodworm:0.20, shrimp:0.12, lure:0.02},
     hours:[[4,9],[17,23]], layer:[0.62,1.0], layerName:"底层", spots:{reeds:4, pier:5, bay:8, creek:1} },
 
-  { id:"grasscarp", name:"草鱼", latin:"Ctenopharyngodon idella", min:2.0, max:11.0,
+  { id:"grasscarp", name:"草鱼", latin:"Ctenopharyngodon idella", min:2.0, max:11.0, star:7.8, blue:9.5,
     str:1.05, sta:1.60, price:40, xp:32, style:"runner", color:"#8a9463", minLen:48, maxLen:100,
     baits:{bread:0.22, worm:0.35, corn:1.0, bloodworm:0.06, shrimp:0.08, lure:0.03},
     hours:[[6,18]], layer:[0.28,0.78], layerName:"中下层", spots:{reeds:1, pier:2, bay:9, creek:0} },
 
-  { id:"silvercarp", name:"白鲢", latin:"Hypophthalmichthys molitrix", min:1.5, max:6.5,
+  { id:"silvercarp", name:"白鲢", latin:"Hypophthalmichthys molitrix", min:1.5, max:6.5, star:4.5, blue:5.6,
     str:0.90, sta:1.20, price:35, xp:24, style:"thrasher", color:"#c3cbc0", minLen:42, maxLen:82,
     baits:{bread:0.90, worm:0.20, corn:0.35, bloodworm:0.05, shrimp:0.04, lure:0.02},
     hours:[[7,19]], layer:[0.08,0.50], layerName:"中上层", spots:{reeds:1, pier:2, bay:7, creek:0} },
 
-  { id:"perch", name:"鲈鱼", latin:"Perca fluviatilis", min:0.25, max:2.0,
+  { id:"perch", name:"鲈鱼", latin:"Perca fluviatilis", min:0.25, max:2.0, star:1.4, blue:1.75,
     str:0.60, sta:0.85, price:130, xp:16, style:"darter", color:"#8f9b57", minLen:20, maxLen:42,
     baits:{bread:0.04, worm:0.55, corn:0.02, bloodworm:0.30, shrimp:1.0, lure:0.95},
     hours:[[5,10],[16,23]], layer:[0.22,0.78], layerName:"中层", spots:{reeds:2, pier:9, bay:2, creek:5} },
 
-  { id:"pike", name:"狗鱼", latin:"Esox lucius", min:1.0, max:6.5,
+  { id:"pike", name:"狗鱼", latin:"Esox lucius", min:1.0, max:6.5, star:4.5, blue:5.6,
     str:0.95, sta:1.15, price:95, xp:28, style:"runner", color:"#71805a", minLen:40, maxLen:92,
     baits:{bread:0.02, worm:0.28, corn:0.01, bloodworm:0.12, shrimp:0.90, lure:1.0},
     hours:[[4,9],[19,24]], layer:[0.22,0.85], layerName:"中下层", spots:{reeds:1, pier:7, bay:3, creek:5} },
 
-  { id:"catfish", name:"鲶鱼", latin:"Silurus glanis", min:2.5, max:14.0,
+  { id:"catfish", name:"鲶鱼", latin:"Silurus glanis", min:2.5, max:14.0, star:9.8, blue:12.0,
     str:1.15, sta:1.80, price:70, xp:38, style:"slugger", color:"#5c5f4c", minLen:52, maxLen:120,
     baits:{bread:0.08, worm:0.95, corn:0.12, bloodworm:0.18, shrimp:1.0, lure:0.25},
     hours:[[20,4]], layer:[0.76,1.0], layerName:"底层", spots:{reeds:1, pier:6, bay:8, creek:1} },
 
-  { id:"trout", name:"虹鳟", latin:"Oncorhynchus mykiss", min:0.40, max:2.8,
+  { id:"trout", name:"虹鳟", latin:"Oncorhynchus mykiss", min:0.40, max:2.8, star:2.0, blue:2.45,
     str:0.78, sta:1.00, price:150, xp:22, style:"thrasher", color:"#b8857f", minLen:26, maxLen:56,
     baits:{bread:0.10, worm:0.50, corn:0.04, bloodworm:1.0, shrimp:0.45, lure:0.85},
     hours:[[4,10],[17,21]], layer:[0.06,0.60], layerName:"中上层", spots:{reeds:0, pier:0, bay:1, creek:10} }
@@ -774,6 +776,7 @@ function sanitizeState(d) {
       len: clamp(Math.round(Number(pc.len)) || 1, 1, 400),
       val: clamp(Math.round(Number(pc.val)) || 6, 1, 9999999),
       rec: !!pc.rec,
+      tier: (pc.tier === "star" || pc.tier === "blue") ? pc.tier : "common",
       spot: (SPOTS.some(x => x.id === pc.spot) ? pc.spot : "reeds"),
       t: Number.isFinite(Number(pc.t)) ? clamp(Number(pc.t), 0, 1440) : 480
     };
@@ -1087,7 +1090,19 @@ const Sound = {
   reel()   { this.tone(rand(1500, 1900), 0.03, "square", 0.03); },
   snap()   { this.noise(0.22, 0.30, 1600); this.tone(240, 0.30, "sawtooth", 0.13, 60); },
   coin()   { this.tone(880, 0.09, "triangle", 0.12); setTimeout(() => this.tone(1320, 0.16, "triangle", 0.11), 70); },
-  fail()   { this.tone(220, 0.24, "sine", 0.10, 130); }
+  fail()   { this.tone(220, 0.24, "sine", 0.10, 130); },
+  /* 上星：喜庆"噔噔噔噔"，四声上扬 */
+  star() {
+    const seq = [523, 659, 784, 1047]; // C5 E5 G5 C6
+    seq.forEach((f, i) => setTimeout(() => this.tone(f, 0.22, "triangle", 0.16), i * 110));
+    seq.forEach((f, i) => setTimeout(() => this.tone(f * 1.5, 0.14, "sine", 0.08), i * 110 + 40));
+  },
+  /* 上蓝：更高亢、更密集的喜庆音 */
+  blue() {
+    const seq = [659, 784, 988, 1319, 1568]; // E5 G5 B5 E6 G6
+    seq.forEach((f, i) => setTimeout(() => this.tone(f, 0.20, "triangle", 0.17), i * 90));
+    seq.forEach((f, i) => setTimeout(() => this.tone(f * 1.5, 0.14, "sine", 0.09), i * 90 + 40));
+  }
 };
 
 /* ============================================================
@@ -2502,13 +2517,70 @@ function rollSize() {
   return Math.pow(Math.random(), 1.75) * 0.66;
 }
 
+/* 综合匹配度 0~1：钓点×饵料×水层×时段×钩型，决定这条鱼"咬得多顺"。
+   匹配越好，出星越快（≈5 分钟一星）；匹配一般 ≈10 分钟；勉强 ≈15~20 分钟。 */
+function matchScore(f, cx, hour) {
+  const spotW = f.spots[cx.spot] || 0;
+  const maxSpot = Math.max.apply(null, Object.values(f.spots)) || 1;
+  const baitW = f.baits[cx.bait] || 0;                 // 0~1，饵料偏好是主因子
+  const lf = layerFit(f, cx.zr);                        // 0~1
+  const timeW = isActiveHour(f, hour) ? 1 : 0.10;       // 时段
+  const spotNorm = spotW / maxSpot;                     // 钓点归一化
+  // 权重：饵料占绝对大头（0.6），钓点/水层/时段作为次要加成
+  return clamp(
+    0.60 * baitW + 0.16 * spotNorm + 0.14 * lf + 0.10 * timeW,
+    0, 1
+  );
+}
+
+/* 出星概率：匹配度越高，出星越快。
+   基准：匹配满分时约 5 分钟一星；匹配 0.5 时约 10 分钟；匹配 0.2 时约 15 分钟以上。
+   平均一竿（含等待+遛鱼）约 40 秒，故每竿出星概率 ≈ 40/目标秒数。
+   用平方放大匹配度差异，让"饵对不对"明显拉开出星节奏。 */
+function starChance(f, cx, hour) {
+  const m = matchScore(f, cx, hour);
+  // 匹配度放大：满分≈1，0.5→0.25，0.2→0.04，让差距拉开
+  const boost = m * m;
+  // 目标出星间隔（秒）：满分 300s(5min)，随 boost 线性放宽到 1200s(20min)
+  const targetSec = 300 + (1 - boost) * 900;
+  const perCastSec = 40;                                // 平均一竿耗时
+  const p = perCastSec / targetSec;
+  return m < 0.25 ? p * 0.3 : p;
+}
+
+/* 选鱼：先选种，再按匹配度决定这一竿是普通 / 星鱼 / 蓝鱼，重量落进对应区间 */
 function pickSpecies(cx) {
   const { list, total } = speciesWeights(cx);
   if (!list.length || total <= 0) return null;
   let r = Math.random() * total, chosen = list[0].f;
   for (const it of list) { r -= it.w; if (r <= 0) { chosen = it.f; break; } }
-  const sizeRatio = clamp(rollSize(), 0.03, 1);
-  return { sp: chosen, sizeRatio, weight: lerp(chosen.min, chosen.max, sizeRatio) };
+
+  const hour = (S.time / 60) % 24;
+  const f = chosen;
+  const sc = starChance(f, cx, hour);
+
+  // 判定稀有度档位
+  let tier = "common";
+  const roll = Math.random();
+  if (roll < sc) {
+    // 出星了；蓝鱼是星鱼里的更小概率（约 1/8）
+    tier = Math.random() < 0.12 ? "blue" : "star";
+  }
+
+  // 按档位在对应重量区间内抽样
+  let weight;
+  if (tier === "blue") {
+    weight = lerp(f.blue, f.max, Math.pow(Math.random(), 1.4));  // 蓝鱼偏上限
+  } else if (tier === "star") {
+    weight = lerp(f.star, f.blue, Math.random());
+  } else {
+    // 普通鱼：沿用原来的 sizeRatio 逻辑，但夹在 [min, star)
+    const sizeRatio = clamp(rollSize(), 0.03, 1);
+    weight = lerp(f.min, f.star, sizeRatio);
+  }
+  weight = Math.min(f.max, Math.max(f.min, weight));
+
+  return { sp: f, weight, tier, sizeRatio: clamp((weight - f.min) / Math.max(0.001, f.max - f.min), 0, 1) };
 }
 
 /* 咬钩速率 λ（每秒）。与“咬哪种鱼”分开，等待时间不依赖帧率 */
@@ -2559,12 +2631,13 @@ function hintText(cx) {
   return "鱼在" + bestSp.layerName + "（约 " + z.toFixed(1) + " m），把饵深调到那儿。";
 }
 
-function makeFish(sp, sizeRatio, x, y) {
+function makeFish(sp, sizeRatio, x, y, tier, weight) {
   const lenCm = lerp(sp.minLen, sp.maxLen, sizeRatio);
   const sizePx = clamp(lenCm * 1.25 * VIEW.s, 12, 150);
   return {
     sp, sizeRatio, lenCm, sizePx,
-    weight: lerp(sp.min, sp.max, sizeRatio),
+    weight: weight !== undefined ? weight : lerp(sp.min, sp.max, sizeRatio),
+    tier: tier || "common",
     pos: { x, y }, angle: rand(0, TAU), speed: rand(14, 30),
     depth: 0.42, state: "wander", seed: rand(0, 99),
     turn: rand(-0.4, 0.4), fleeT: 0, color: sp.color
@@ -2683,7 +2756,7 @@ function beginBite() {
   if (!G.bob || G.bite) return;
   const cand = pickSpecies(ctxNow());
   if (!cand) { if (G.wait) G.wait.lam = 0; return; }
-  const f = makeFish(cand.sp, cand.sizeRatio, G.bob.x, G.bob.y);
+  const f = makeFish(cand.sp, cand.sizeRatio, G.bob.x, G.bob.y, cand.tier, cand.weight);
   f.state = "nibble";
   f.speed = 8;
   G.bite = { phase: "nibble", t: 0, taps: randi(2, 4), tapT: 0.55, fish: f, window: 0 };
@@ -3062,6 +3135,7 @@ function landFish() {
   const weight = Math.round(F.weight * 100) / 100;
   const value = Math.max(6, Math.round(weight * sp.price));
   const isRecord = !S.best[sp.id] || weight > S.best[sp.id];
+  const tier = F.f.tier || "common";
 
   WORLD.fishes = WORLD.fishes.filter(x => x !== F.f);
 
@@ -3077,17 +3151,23 @@ function landFish() {
     S.best[sp.id] = weight;
     S.book[sp.id].best = weight;
   }
+  // 星/蓝计数（用于图鉴/统计）
+  if (tier === "star") S.starCount = (S.starCount || 0) + 1;
+  if (tier === "blue") S.blueCount = (S.blueCount || 0) + 1;
 
   const c = {
-    sp, weight, lenCm: Math.round(F.lenCm), value, isRecord,
+    sp, weight, lenCm: Math.round(F.lenCm), value, isRecord, tier,
     spotId: S.spot, timeMin: Math.floor(S.time), done: false
   };
   G.lastCatch = c;
   S.pendingCatch = {
-    id: sp.id, w: weight, len: c.lenCm, val: value, rec: isRecord,
+    id: sp.id, w: weight, len: c.lenCm, val: value, rec: isRecord, tier,
     spot: S.spot, t: c.timeMin
   };
-  Sound.coin();
+  // 上星/上蓝播喜庆音效，普通鱼播金币音
+  if (tier === "blue") Sound.blue();
+  else if (tier === "star") Sound.star();
+  else Sound.coin();
   showCatchCard(c);
   saveGame();
   syncHUD();
@@ -3838,10 +3918,18 @@ function showCatchCard(c) {
   const full = keeperFull();
   const spotName = (SPOTS.find(x => x.id === c.spotId) || spot()).name;
   const tm = c.timeMin != null ? hhmm(c.timeMin) : hhmm(S.time);
+  const tierTag = c.tier === "blue"
+    ? ' <span class="tag blue" style="vertical-align:middle">★ 蓝鱼</span>'
+    : c.tier === "star"
+      ? ' <span class="tag star" style="vertical-align:middle">★ 星鱼</span>'
+      : "";
+  const tierLine = c.tier === "blue" ? "超级稀有 · 世界罕见个体"
+    : c.tier === "star" ? "稀有 · 达标个体"
+    : sp.latin;
   const html = '<div class="catchcard">' +
     '<div class="cc-k">' + spotName + " · " + tm + "</div>" +
-    '<div class="cc-n">' + sp.name + (c.isRecord ? ' <span class="tag gold" style="vertical-align:middle">新纪录</span>' : "") + "</div>" +
-    '<div class="cc-l">' + sp.latin + "</div>" +
+    '<div class="cc-n">' + sp.name + tierTag + (c.isRecord ? ' <span class="tag gold" style="vertical-align:middle">新纪录</span>' : "") + "</div>" +
+    '<div class="cc-l">' + tierLine + "</div>" +
     '<div class="cc-w">' + c.weight.toFixed(2) + "<span>kg</span></div>" +
     '<div class="cc-meta">' +
     "<span>体长 <b>" + c.lenCm + " cm</b></span>" +
@@ -3856,7 +3944,7 @@ function showCatchCard(c) {
     '<p class="cc-note' + (full ? " warn" : "") + '">' +
     (full ? "鱼护已满（" + KEEPER_CAP + " 格），先卖几条再来。" : "经验已入账。入护可攒着一起卖；放生额外 +70% 熟练度。") +
     "</p></div>";
-  openModal("渔获", c.isRecord ? "РЕКОРД · 新纪录" : "УЛОВ · 上岸", html, "narrow");
+  openModal("渔获", c.isRecord ? "РЕКОРД · 新纪录" : (c.tier !== "common" ? "ТРОФЕЙ · 战利品" : "УЛОВ · 上岸"), html, "narrow");
 }
 
 /* ============================================================
@@ -4157,7 +4245,7 @@ function restorePendingCatch() {
   const sp = fishById(pc.id);
   if (!sp) { S.pendingCatch = null; saveGame(); return false; }
   G.lastCatch = {
-    sp, weight: pc.w, lenCm: pc.len, value: pc.val, isRecord: pc.rec,
+    sp, weight: pc.w, lenCm: pc.len, value: pc.val, isRecord: pc.rec, tier: pc.tier || "common",
     spotId: pc.spot, timeMin: pc.t, done: false
   };
   G.mode = "land";
