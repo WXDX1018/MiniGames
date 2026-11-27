@@ -190,7 +190,7 @@
     <header>
       <div class="kicker">Mini&nbsp;Games&nbsp;Collection</div>
       <h1>小游戏合集</h1>
-      <p class="lead">十款纯前端小游戏 · 打开即玩 · 无需安装</p>
+      <p class="lead">十一款纯前端小游戏 · 打开即玩 · 无需安装</p>
       <div class="update-bar">
         <button id="updateBtn" class="update-btn" type="button">检查更新</button>
         <span id="updateStatus" class="update-status" aria-live="polite"></span>
@@ -389,10 +389,29 @@
           </div>
         </div>
       </a>
+
+      <a class="card" href="羊了个羊/sheep.html" style="--accent:#e6c171">
+        <div class="shot">
+          <span class="badge">益智 · 三消</span>
+          <img src="羊了个羊/screenshots/card.png" alt="羊了个羊">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>羊了个羊</h2><span class="en">SHEEP STACK</span></div>
+          <p class="desc">多层牌堆叠在一起，点牌进七格暂存区，凑齐三张相同图案就消除。三层关卡逐关解锁，还有移出、洗牌、撤回三种道具。</p>
+          <div class="meta">
+            <span>3 个关卡</span>
+            <span>三种道具 · 进度存档</span>
+          </div>
+          <div class="go">开消
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
     </main>
 
     <footer>
-      <span>十款游戏都是单文件 HTML · 不依赖网络 · 双击文件也能直接运行</span>
+      <span>十一款游戏都是单文件 HTML · 不依赖网络 · 双击文件也能直接运行</span>
       <span>另有 <b>五子棋 PyGame 版</b>（gomoku.py）</span>
     </footer>
   </div>
@@ -401,7 +420,7 @@
 (function () {
   "use strict";
 
-  var LOCAL_VERSION = "1.0.1";
+  var LOCAL_VERSION = "1.0.2";
   var VERSION_URL = "https://raw.githubusercontent.com/WXDX1018/MiniGames/main/version.json";
 
   var btn = document.getElementById("updateBtn");
