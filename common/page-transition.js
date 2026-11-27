@@ -137,6 +137,9 @@
     } else if (kind === "reveal") {
       tone(ctx, 320, 610, 0, 0.2, "sine", 0.03);
       tone(ctx, 640, 940, 0.07, 0.22, "sine", 0.016);
+    } else if (kind === "hover") {
+      // 悬停反馈：短、轻、偏亮，不抢转场音
+      tone(ctx, 720, 960, 0, 0.06, "sine", 0.014);
     } else {
       tone(ctx, 880, 660, 0, 0.08, "triangle", 0.022);
     }
@@ -148,6 +151,9 @@
     if (ctx.state !== "running") {
       if (kind === "reveal") pendingReveal = true;
       var p = ctx.resume && ctx.resume();
+      // 悬停是瞬时反馈：音频未解锁时只尝试解锁，不排队补播，
+      // 否则会在用户下一次点击时突然冒出一声。
+      if (kind === "hover") return;
       function afterResume() {
         if (kind === "reveal") {
           if (pendingReveal) {
@@ -167,6 +173,43 @@
     }
     schedule(ctx, kind);
   }
+
+  /* 供页面内元素复用同一套音效与静音偏好 */
+  window.MGSound = { play: play };
+
+  /* ---------- 全局悬停音 ---------- */
+  var HOVER_SELECTOR = "a[href], button, [role='button'], input[type='button'], input[type='submit']";
+  var lastHoverAt = 0;
+
+  function hoverTarget(el) {
+    if (!el || el.nodeType !== 1) return null;
+    function usable(node) {
+      if (!node || node.disabled || node.getAttribute("aria-disabled") === "true") return false;
+      if (node.classList) {
+        var cls = node.classList;
+        if (cls.contains("locked") || cls.contains("in-slot") || cls.contains("disabled")) return false;
+      }
+      return true;
+    }
+    var hit = el.closest ? el.closest(HOVER_SELECTOR) : null;
+    if (hit && usable(hit)) return hit;
+    // 游戏里的自定义控件很多靠 cursor:pointer 标记，没有统一标签
+    for (var node = el; node && node !== document.documentElement; node = node.parentElement) {
+      var style = window.getComputedStyle(node);
+      if (style.cursor === "pointer" && usable(node)) return node;
+    }
+    return null;
+  }
+
+  document.addEventListener("mouseover", function (event) {
+    var el = hoverTarget(event.target);
+    // 在同一个控件内部移动不重复响
+    if (!el || (event.relatedTarget && el.contains(event.relatedTarget))) return;
+    var now = Date.now();
+    if (now - lastHoverAt < 80) return; // 快速划过时节流
+    lastHoverAt = now;
+    play("hover");
+  });
 
   function onFirstGesture() {
     var ctx = getCtx();

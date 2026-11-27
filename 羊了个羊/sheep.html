@@ -154,11 +154,12 @@
 
   .group { margin-top: 20px; }
   .group-title { font-size: 11px; color: #6b7a71; letter-spacing: 2px; margin-bottom: 9px; }
-  .levels { display: flex; gap: 5px; }
+  .levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .levels button {
-    flex: 1; padding: 8px 0; border-radius: 9px; cursor: pointer;
+    width: 100%; padding: 7px 4px; border-radius: 9px; cursor: pointer;
     border: 1px solid #29342e; background: #141b18; color: #8d9b92;
-    font: inherit; font-size: 11.5px; letter-spacing: .5px; transition: all .16s;
+    font: inherit; font-size: 11px; letter-spacing: .3px; white-space: nowrap;
+    transition: all .16s;
   }
   .levels button:hover:not(:disabled) { color: #e7ede7; border-color: #4a5d51; }
   .levels button.active {
@@ -295,10 +296,16 @@
   var SLOT_X = 30, SLOT_Y = 580, SLOT_GAP = 6;
   var SAVE_KEY = "mg_sheep_v1";
 
+  // types 不超过 ICONS 数量（14），否则不同图案会复用同一图标造成误判
   var LEVELS = [
-    { name: "新手村", tag: "第 1 关 · 轻松热身", layers: 3, cols: 4, rows: 3, per: 6,  types: 6,  tools: [1,1,2] },
-    { name: "羊群草原", tag: "第 2 关 · 开始上难度", layers: 4, cols: 5, rows: 4, per: 12, types: 10, tools: [1,1,2] },
-    { name: "地狱模式", tag: "第 3 关 · 听说你很强", layers: 5, cols: 5, rows: 5, per: 15, types: 14, tools: [1,1,3] }
+    { name: "新手村",   tag: "第 1 关 · 轻松热身",     layers: 3, cols: 4, rows: 3, per: 6,  types: 6,  tools: [1,1,2] },
+    { name: "羊群草原", tag: "第 2 关 · 开始上难度",   layers: 3, cols: 5, rows: 4, per: 12, types: 9,  tools: [1,1,2] },
+    { name: "迷雾山谷", tag: "第 3 关 · 看你能走多远", layers: 4, cols: 5, rows: 4, per: 12, types: 10, tools: [1,1,2] },
+    { name: "糖果工厂", tag: "第 4 关 · 牌多起来了",   layers: 4, cols: 5, rows: 5, per: 15, types: 12, tools: [1,1,3] },
+    { name: "星夜牧场", tag: "第 5 关 · 地狱模式开启", layers: 5, cols: 5, rows: 5, per: 15, types: 14, tools: [1,1,3] },
+    { name: "云端之上", tag: "第 6 关 · 硬核挑战",     layers: 5, cols: 6, rows: 5, per: 18, types: 14, tools: [1,1,3] },
+    { name: "风暴之巅", tag: "第 7 关 · 高手过招",     layers: 6, cols: 6, rows: 5, per: 18, types: 14, tools: [2,1,3] },
+    { name: "羊王之位", tag: "第 8 关 · 终极考验",     layers: 6, cols: 6, rows: 6, per: 21, types: 14, tools: [2,1,3] }
   ];
 
   /* ---------------- 图案（内联 SVG，无外部资源） ---------------- */
@@ -352,7 +359,7 @@
     if (raw) {
       var parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
-        save.unlocked = Math.min(3, Math.max(1, parsed.unlocked || 1));
+        save.unlocked = Math.min(LEVELS.length, Math.max(1, parsed.unlocked || 1));
         save.best = parsed.best || {};
       }
     }
