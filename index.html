@@ -74,8 +74,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
   }
-  /* 10 个游戏，最后一行只剩一张，放到中间，别孤零零贴着左边 */
-  .grid .card:last-child { grid-column: 2; }
+  /* 十二款游戏按网格自然排列。 */
 
   .card {
     position: relative;
@@ -190,7 +189,7 @@
     <header>
       <div class="kicker">Mini&nbsp;Games&nbsp;Collection</div>
       <h1>小游戏合集</h1>
-      <p class="lead">十一款纯前端小游戏 · 打开即玩 · 无需安装</p>
+      <p class="lead">十二款纯前端小游戏 · 打开即玩 · 无需安装</p>
       <div class="update-bar">
         <button id="updateBtn" class="update-btn" type="button">检查更新</button>
         <span id="updateStatus" class="update-status" aria-live="polite"></span>
@@ -408,10 +407,19 @@
           </div>
         </div>
       </a>
+      <a class="card" href="静水远行/stillwater.html" style="--accent:#ddc28b">
+        <div class="shot"><span class="badge">模拟 · 远行</span><img src="静水远行/cover.svg" alt="静水远行：山林湖岸与浮漂"></div>
+        <div class="body">
+          <div class="title-row"><h2>静水远行</h2><span class="en">STILLWATER</span></div>
+          <p class="desc">从白桦湖出发，带上浮漂、底钓与路亚钓组。看漂听铃、收饵遛鱼，卖鱼换装，旅行寻找新的纪录。</p>
+          <div class="meta"><span>3 种钓法 · 3 片水域</span><span>12 种鱼 · 独立存档</span></div>
+          <div class="go">开启远行</div>
+        </div>
+      </a>
     </main>
 
     <footer>
-      <span>十一款游戏都是单文件 HTML · 不依赖网络 · 双击文件也能直接运行</span>
+      <span>十二款游戏 · 无需安装 · 双击 HTML 即可游玩</span>
       <span>另有 <b>五子棋 PyGame 版</b>（gomoku.py）</span>
     </footer>
   </div>
