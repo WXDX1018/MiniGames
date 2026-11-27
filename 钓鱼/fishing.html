@@ -38,11 +38,9 @@ body::before{
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 
 /* ---------------- HUD ---------------- */
-.hud{position:absolute;inset:0;pointer-events:none;z-index:10;transition:opacity .45s ease;
+.hud{position:absolute;inset:0;pointer-events:none;z-index:10;
   font-size:clamp(10px,1.05vw,13.5px);letter-spacing:.02em}
 .hud button{pointer-events:auto;font-family:inherit}
-.hud.off{opacity:0}
-.hud.off button{pointer-events:none}
 .top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
   align-items:flex-start;gap:6px;padding:clamp(6px,.9vw,12px)}
 .grp{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
@@ -76,6 +74,9 @@ body::before{
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .navbtn:hover{background:rgba(26,48,41,.8);border-color:rgba(201,162,39,.5);color:#fff;transform:translateY(-1px)}
 .navbtn.round{width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:.9em}
+/* 教学入口：常驻，但用暖色描边和功能按钮区分开（类名别叫 tut，会和引导遮罩的 .tut 撞样式） */
+.navbtn.teach{color:#ecd9a8;border-color:rgba(201,162,39,.46);background:rgba(38,31,13,.5)}
+.navbtn.teach:hover{background:rgba(70,56,20,.75);color:#fff6dd;border-color:rgba(201,162,39,.8)}
 
 /* 装备栏 */
 .tackle{position:absolute;right:clamp(6px,.9vw,12px);top:clamp(44px,6.4vw,58px);
@@ -88,6 +89,29 @@ body::before{
 .tk .k{color:#7f9488;font-size:.82em;letter-spacing:.08em}
 .tk .v{color:#e7dcc4;font-size:.9em;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tk .dot{width:7px;height:7px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3) inset}
+
+/* 调深控件 */
+.depthbox{position:absolute;left:clamp(6px,.9vw,12px);bottom:clamp(10px,2vw,22px);z-index:8;
+  padding:7px 9px 6px;border-radius:11px;min-width:132px;
+  background:rgba(9,20,17,.62);border:1px solid rgba(201,162,39,.24);
+  box-shadow:0 8px 22px rgba(0,0,0,.28);
+  backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
+  transition:opacity .2s, transform .2s}
+.depthbox.off{opacity:0;transform:translateY(6px);pointer-events:none}
+.depthbox .drow{display:flex;align-items:center;gap:5px}
+.depthbox .dk{color:#8ea295;font-size:.76em;letter-spacing:.1em;margin-right:2px}
+.depthbox .dbtn{width:20px;height:20px;border-radius:6px;cursor:pointer;flex:none;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);
+  color:#e7dcc4;font-size:12px;line-height:1;display:grid;place-items:center;transition:.12s;padding:0}
+.depthbox .dbtn:hover{background:rgba(201,162,39,.25);border-color:rgba(201,162,39,.5)}
+.depthbox .dbtn:active{transform:scale(.9)}
+.depthbox b{color:#f3e3b4;font-size:.94em;font-variant-numeric:tabular-nums;min-width:2.3em;text-align:right}
+.depthbox .du{color:#8ea295;font-size:.76em;margin-left:-2px}
+.depthbox .dmeta{display:flex;justify-content:space-between;gap:8px;margin-top:3px;
+  color:#819689;font-size:.72em;white-space:nowrap}
+.depthbox .dmeta b{color:#bcd3c2;font-size:1em;min-width:0;text-align:left;font-weight:500}
+.depthbox .dmeta .warn{color:#f0b184}
+.depthbox .dband{color:#e2c46a}
 
 /* 提示条 */
 .prompt{position:absolute;left:50%;bottom:clamp(10px,2vw,22px);transform:translateX(-50%);
@@ -112,7 +136,7 @@ body::before{
 .fgrid{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
 .frow{display:flex;align-items:center;gap:8px;min-height:14px}
 .frow label{flex:none;width:2.3em;white-space:nowrap;line-height:1.3;color:#9db0a4;font-size:.86em}
-.frow b{width:3.2em;text-align:right;color:#e9dfc8;font-variant-numeric:tabular-nums;font-size:.86em;font-weight:600;flex:none}
+.frow b{width:4em;text-align:right;color:#e9dfc8;font-variant-numeric:tabular-nums;font-size:.86em;font-weight:600;flex:none;white-space:nowrap}
 .frow.info{gap:8px}
 .frow.info b{width:auto;margin-right:auto;color:#f0d79a}
 .frow.info span{color:#93a79c;font-size:.8em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -123,6 +147,7 @@ body::before{
 .bar.tension::after{content:"";position:absolute;right:0;top:0;bottom:0;width:8%;
   background:repeating-linear-gradient(45deg,rgba(0,0,0,.35) 0 3px,transparent 3px 6px);pointer-events:none}
 .bar.stamina i{background:linear-gradient(90deg,#4f8fa8,#8fc4c9)}
+.bar.prog i{background:linear-gradient(90deg,#8a7f4a,#e2c46a)}
 .bar u{position:absolute;left:78%;top:-2px;bottom:-2px;width:2px;background:rgba(255,255,255,.5);
   border-radius:2px;box-shadow:0 0 6px rgba(255,220,150,.6)}
 .fbtns{display:flex;gap:6px;flex:none}
@@ -240,6 +265,86 @@ body::before{
 .catchcard .cc-act{display:flex;gap:8px;justify-content:center}
 .catchcard .cc-act .btn{width:auto;padding:8px 20px;font-size:.86em}
 .cc-fish{width:100%;height:74px;margin:2px 0 4px}
+.catchcard .cc-note{margin:8px 0 0;font-size:.74em;color:#8fa195}
+.catchcard .cc-note.warn{color:#e8a884}
+
+/* 鱼护 */
+.keeper{display:flex;flex-direction:column;gap:7px}
+.krow{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:9px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.krow .ki{flex:1;min-width:0}
+.krow .kn{color:#eee4cc;font-size:.9em}
+.krow .km{color:#81958a;font-size:.74em;margin-top:1px}
+.krow .kv{color:#e2c46a;font-size:.86em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.krow .btn{width:auto;padding:4px 10px;font-size:.76em}
+.kempty{color:#82958a;font-size:.84em;text-align:center;padding:22px 0}
+.kfoot{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:11px;
+  border-top:1px solid rgba(255,255,255,.08)}
+.kfoot .kt{color:#9db0a3;font-size:.82em;margin-right:auto}
+.kfoot .kt b{color:#e2c46a;font-size:1.15em}
+.kfoot .btn{width:auto;padding:7px 16px}
+
+/* 结算卡锁定：必须选一个去向 */
+.modal.locked .x{display:none}
+.modal.locked{box-shadow:0 40px 90px -20px rgba(0,0,0,.7), 0 0 0 1px rgba(201,162,39,.16) inset}
+
+/* 新手引导 */
+.tut{position:absolute;inset:0;z-index:60;display:none;place-items:center;padding:16px;
+  background:radial-gradient(80% 60% at 50% 38%,rgba(6,16,14,.72),rgba(3,8,7,.94));
+  backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.tut.on{display:grid;animation:wrapIn .25s ease both}
+.tut-card{position:relative;width:min(680px,96%);max-height:94%;overflow-y:auto;
+  border-radius:18px;padding:22px 24px 0;color:#e9e1cf;
+  background:linear-gradient(180deg,#17261f,#0e1815);
+  border:1px solid rgba(201,162,39,.36);
+  box-shadow:0 40px 90px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.04) inset;
+  animation:modalIn .3s cubic-bezier(.2,.9,.3,1.1) both}
+.tut-card::-webkit-scrollbar{width:8px}
+.tut-card::-webkit-scrollbar-thumb{background:rgba(201,162,39,.28);border-radius:8px}
+.tut-x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:50%;cursor:pointer;
+  background:none;border:1px solid rgba(255,255,255,.14);color:#a9b8ae;font-size:16px;line-height:1;transition:.15s}
+.tut-x:hover{color:#fff;border-color:rgba(255,255,255,.4);transform:rotate(90deg)}
+.tut-k{font-size:.7em;letter-spacing:.28em;color:#8f9c86;margin-bottom:6px}
+.tut-h{margin:0 0 12px;font-family:Georgia,"Songti SC","Noto Serif SC",serif;
+  font-size:clamp(18px,2vw,24px);font-weight:600;color:#f4ead2;letter-spacing:.04em}
+.tut-art{border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.09);
+  background:#0a1512;margin-bottom:14px;line-height:0}
+.tut-art svg{display:block;width:100%;height:auto}
+.tut-body{color:#a9bbaf;font-size:.9em;line-height:1.85}
+.tut-body b{color:#e8cf8b;font-weight:600}
+.tut-body .k{display:inline-block;min-width:1.5em;text-align:center;padding:0 5px;margin:0 2px;border-radius:4px;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#f4ecd8;font-size:.9em}
+.tut-body .row{display:flex;gap:8px;align-items:baseline;margin-top:7px}
+.tut-body .row i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  font-style:normal;font-size:.72em;background:rgba(201,162,39,.16);color:#e2c46a;border:1px solid rgba(201,162,39,.35)}
+/* 页脚吸底：内容再长，下一步也点得到 */
+.tut-foot{position:sticky;bottom:0;display:flex;align-items:center;gap:8px;
+  margin-top:16px;padding:12px 0 14px;border-top:1px solid rgba(255,255,255,.08);
+  background:linear-gradient(180deg,rgba(14,24,21,0),rgba(14,24,21,.94) 26%,#0e1815 52%)}
+.tut-dots{display:flex;gap:6px;margin-right:auto}
+.tut-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18);transition:.2s}
+.tut-dots i.on{background:#e2c46a;box-shadow:0 0 8px rgba(226,196,106,.7);transform:scale(1.25)}
+.tut-foot .btn{width:auto;padding:7px 15px;font-size:.86em}
+.linkbtn{margin-top:14px;background:none;border:0;color:#9fb2a4;font-size:.82em;letter-spacing:.08em;
+  cursor:pointer;font-family:inherit;text-decoration:underline;text-underline-offset:4px;
+  text-decoration-color:rgba(201,162,39,.45)}
+.linkbtn:hover{color:#e2c46a}
+@media (max-width:860px){
+  .tut-card{padding:16px 16px 0}
+  .tut-body{font-size:.84em;line-height:1.72}
+  .tut-art{margin-bottom:10px}
+  .tut-h{margin-bottom:9px}
+}
+@media (max-height:480px){
+  .tut{padding:8px}
+  .tut-card{max-height:96%;padding:12px 14px 0}
+  /* 矮屏（手机横屏）：去掉画框，图直接居中，避免两边留黑 */
+  .tut-art{border:0;background:none;margin-bottom:6px;display:grid;place-items:center}
+  .tut-art svg{height:100px;width:auto;max-width:100%}
+  .tut-h{margin-bottom:7px;font-size:16px}
+  .tut-body{font-size:.78em;line-height:1.58}
+  .tut-foot{margin-top:9px;padding:8px 0 9px}
+}
 
 /* 封面 */
 .cover{position:absolute;inset:0;z-index:40;display:grid;place-items:center;
@@ -271,15 +376,21 @@ body::before{
 .startbtn:hover{transform:translateY(-2px);box-shadow:0 16px 34px -8px rgba(201,162,39,.8),0 0 0 8px rgba(201,162,39,.09)}
 .startbtn:active{transform:translateY(0) scale(.985)}
 .cover .foot{margin:18px 0 0;color:#7f8d81;font-size:clamp(9px,.9vw,11px);letter-spacing:.12em}
+/* 封面上的本机存档摘要：让玩家一眼看到上次的进度还在 */
+.cover-record{margin:16px auto 0;display:flex;gap:6px 16px;justify-content:center;flex-wrap:wrap;
+  max-width:460px;font-size:clamp(10px,.95vw,12px);letter-spacing:.06em;color:#8b9a8c;
+  padding:8px 14px;border-radius:10px;border:1px solid rgba(201,162,39,.16);
+  background:rgba(6,14,12,.34);animation:coverIn .9s .12s ease both}
+.cover-record.hide{display:none}
+.cover-record b{color:#e2c46a;font-weight:600;font-variant-numeric:tabular-nums}
+.cover-record .mig{display:block;width:100%;font-style:normal;font-size:.86em;color:#7f8f83;letter-spacing:.1em}
+/* 封面上的教学入口：不想先开局也能看规则 */
+.cover-tut{margin:12px auto 0;display:block;padding:2px 0;cursor:pointer;font-family:inherit;
+  font-size:clamp(10px,.95vw,12px);letter-spacing:.08em;color:#a9b8a9;background:none;border:none;
+  border-bottom:1px dashed rgba(201,162,39,.35);transition:.16s}
+.cover-tut:hover{color:#f0dca8;border-bottom-color:rgba(201,162,39,.8)}
 
 /* 竖屏提示 */
-.cover-record{
-  margin-top:20px; display:flex; gap:20px; justify-content:center; flex-wrap:wrap;
-  font-size:12px; letter-spacing:1px; color:#7d93a8;
-}
-.cover-record.hide{display:none}
-.cover-record b{color:#e2c46a; font-weight:600; font-variant-numeric:tabular-nums}
-
 .rotate{position:fixed;inset:0;z-index:99;display:none;place-items:center;text-align:center;
   background:#0b1512;color:#e8ddc4;font-size:14px;letter-spacing:.1em;padding:24px;line-height:2}
 .rotate b{display:block;font-family:Georgia,serif;font-size:17px;color:#e2c46a;
@@ -291,8 +402,13 @@ body::before{
 @media (max-height:480px){
   .tackle{display:none}
   .toast{font-size:11px;padding:4px 10px}
-  .fight{bottom:6px;padding:8px 10px}
+  .fight{bottom:5px;padding:7px 10px;gap:8px}
+  .fgrid{gap:3px}
+  .frow{min-height:12px}
+  .bar{height:8px}
+  .fbtn{padding:7px 10px;font-size:.84em}
   .prompt{bottom:8px;padding:4px 12px}
+  .depthbox{padding:5px 8px;min-width:118px}
 }
 
 @media (max-width:860px){
@@ -303,7 +419,7 @@ body::before{
   .top{padding:5px 6px}
   .fight{width:92%;padding:9px 11px;gap:8px}
   .fbtn{padding:8px 9px;min-width:44px}
-  .frow.info span{display:none}
+  .frow.info span{display:block;font-size:.72em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .spotgrid{grid-template-columns:1fr}
 }
 </style>
@@ -328,14 +444,26 @@ body::before{
           <div class="glass envbox"><b id="ui-weather">晴</b><span id="ui-bite">鱼口 一般</span></div>
         </div>
         <div class="grp right">
+          <button class="navbtn" data-panel="keeper" id="ui-keeper">鱼护 0/10</button>
           <button class="navbtn" data-panel="map">地图</button>
           <button class="navbtn" data-panel="shop">商店</button>
           <button class="navbtn" data-panel="book">图鉴</button>
+          <button class="navbtn teach" id="ui-tut" title="新手引导（T）">教学</button>
           <button class="navbtn round" data-panel="help">?</button>
         </div>
       </div>
 
       <div class="tackle" id="ui-tackle"></div>
+
+      <div class="depthbox" id="ui-depth">
+        <div class="drow">
+          <span class="dk">饵深</span>
+          <button class="dbtn" data-dz="-1">−</button>
+          <b id="ui-bd">1.2</b><span class="du">m</span>
+          <button class="dbtn" data-dz="1">+</button>
+        </div>
+        <div class="dmeta"><span>水深 <b id="ui-wd">—</b></span><span class="dband" id="ui-band">—</span></div>
+      </div>
 
       <div class="prompt" id="ui-prompt"></div>
 
@@ -343,7 +471,8 @@ body::before{
         <div class="fgrid">
           <div class="frow"><label>张力</label><div class="bar tension"><i id="f-ten"></i><u></u></div><b id="f-tenpct">0%</b></div>
           <div class="frow"><label>鱼力</label><div class="bar stamina"><i id="f-sta"></i></div><b id="f-stapct">100%</b></div>
-          <div class="frow info"><label>线长</label><b id="f-dist">0.0 m</b><span id="f-tip">按住收线，别让张力进红区</span></div>
+          <div class="frow"><label>到岸</label><div class="bar prog"><i id="f-prog"></i></div><b id="f-dist">0.0 m</b></div>
+          <div class="frow info"><span id="f-tip">按住收线，别让张力进红区</span></div>
         </div>
         <div class="fbtns">
           <button class="fbtn reel" id="f-reel">收线</button>
@@ -372,7 +501,24 @@ body::before{
         <p class="lede">水汽、芦苇与松脂的味道。<br>把浮漂抛向晨雾深处，然后等那一记黑漂。</p>
         <button class="startbtn" id="btn-start">开 始 垂 钓</button>
         <div class="cover-record hide" id="cover-record"></div>
+        <button class="cover-tut" id="cover-tut">第一次来？先看 4 页图文教学</button>
         <p class="foot">鼠标 / 触屏 &nbsp;·&nbsp; 无需联网 &nbsp;·&nbsp; 进度自动保存</p>
+      </div>
+    </div>
+
+    <!-- 新手引导 -->
+    <div class="tut" id="tut">
+      <div class="tut-card" id="tut-card">
+        <button class="tut-x" id="tut-x" aria-label="关闭引导">×</button>
+        <div class="tut-k" id="tut-k"></div>
+        <h2 class="tut-h" id="tut-h"></h2>
+        <div class="tut-art" id="tut-art"></div>
+        <div class="tut-body" id="tut-body"></div>
+        <div class="tut-foot">
+          <div class="tut-dots" id="tut-dots"></div>
+          <button class="btn ghost" id="tut-prev">上一步</button>
+          <button class="btn" id="tut-next">下一步</button>
+        </div>
       </div>
     </div>
   </div>
@@ -407,75 +553,83 @@ const BAITS = [
   { id:"corn",      name:"玉米粒", price:3,  tone:"#f2cb57", desc:"罐头玉米，颗粒大、耐小鱼啄。专攻鲤鱼、草鱼和鳊鱼。" },
   { id:"bloodworm", name:"红虫",   price:7,  tone:"#e0503c", desc:"冷水里的摇蚊幼虫。虹鳟在清晨会为它疯狂。" },
   { id:"shrimp",    name:"小虾",   price:9,  tone:"#e9a179", desc:"腥味十足的整只河虾，掠食性鱼类的通行证。" },
-  { id:"lure",      name:"亮片",   price:16, tone:"#cdd8e6", desc:"金属路亚。靠反光与震动激怒狗鱼和鲈鱼，偶尔会挂底损失。" }
+  { id:"lure",      name:"亮片",   price:16, tone:"#cdd8e6", desc:"金属路亚。靠反光与震动激怒狗鱼和鲈鱼。首版按浮钓简化处理，暂不做独立的收线诱鱼。" }
 ];
 
 const SPOTS = [
   { id:"reeds", name:"芦苇浅滩", ambience:"reeds", unlock:0,
-    desc:"村口的老钓位。水深不过两米，芦苇根下藏着成群的鲫鱼，清晨常有鲤鱼拱泥。",
-    depth:1.6, fishRate:1.10, sky:"#1d5b54" },
+    desc:"村口的老钓位。岸坡很缓，走出十几米才到两米深；右侧芦苇根下有一处被鱼拱出来的小坑。",
+    shoreDepth:0.55, maxDepth:2.1, fishRate:1.10, sky:"#1d5b54",
+    holes:[{ x:0.66, y:0.50, r:0.11, add:1.0 }],
+    tag:"浅滩 · 草边" },
   { id:"pier",  name:"老桥墩",   ambience:"bridge", unlock:320,
-    desc:"废弃石桥的桥墩在水下投出大片阴影。鲈鱼贴着结构巡游，夜里鲶鱼出来觅食。",
-    depth:3.2, fishRate:1.00, sky:"#17484c" },
+    desc:"废弃石桥的桥墩在水下投出大片阴影。桥墩外侧被水流冲出四米多的深沟，鲈鱼贴着结构巡游。",
+    shoreDepth:0.9, maxDepth:3.6, fishRate:1.00, sky:"#17484c",
+    holes:[{ x:0.38, y:0.46, r:0.11, add:2.0 }, { x:0.64, y:0.58, r:0.08, add:1.2 }],
+    tag:"结构 · 深沟" },
   { id:"bay",   name:"深水湾",   ambience:"deep", unlock:900,
-    desc:"湖心最深处，水色近乎墨绿。草鱼与白鲢在中层游弋，运气好能碰上十几斤的鲶鱼。",
-    depth:5.5, fishRate:0.92, sky:"#123c46" },
+    desc:"湖心最深处，水色近乎墨绿。离岸几米就陡然下落，中央坑底接近六米，草鱼和白鲢在中层游弋。",
+    shoreDepth:1.1, maxDepth:6.2, fishRate:0.92, sky:"#123c46",
+    holes:[{ x:0.5, y:0.5, r:0.20, add:2.6 }],
+    tag:"深坑 · 湖心" },
   { id:"creek", name:"冷泉河口", ambience:"creek", unlock:1800,
-    desc:"山泉汇入湖口，水温常年偏低。虹鳟在晨光里逆流巡游，狗鱼埋伏在泉眼外侧。",
-    depth:2.4, fishRate:1.02, sky:"#1a5560" }
+    desc:"山泉汇入湖口，水温常年偏低。主流只有一米多深，泉眼外侧冲出一处两米多的冷潭，虹鳟逆流巡游。",
+    shoreDepth:0.45, maxDepth:1.9, fishRate:1.02, sky:"#1a5560",
+    holes:[{ x:0.5, y:0.28, r:0.09, add:1.3 }],
+    tag:"溪流 · 冷水" }
 ];
 
-// 鱼的时段：数组的数组，[开始小时, 结束小时)，支持跨夜（start > end）
+// layer = 该鱼活动水层占水柱的比例（0 = 水面，1 = 水底）
 const FISH = [
   { id:"bleak", name:"鲦鱼", latin:"Alburnus alburnus", min:0.03, max:0.18,
     str:0.22, sta:0.45, price:150, xp:3, style:"darter", color:"#b9c6c9", minLen:9, maxLen:16,
-    baits:{bread:1.0, worm:0.62, corn:0.10, bloodworm:0.45, shrimp:0.10, lure:0.18},
-    hours:[[5,21]], spots:{reeds:6, pier:2, bay:1, creek:3} },
+    baits:{bread:1.0, worm:0.56, corn:0.06, bloodworm:0.42, shrimp:0.05, lure:0.10},
+    hours:[[5,21]], layer:[0.02,0.38], layerName:"上层", spots:{reeds:6, pier:2, bay:1, creek:3} },
 
   { id:"crucian", name:"鲫鱼", latin:"Carassius gibelio", min:0.10, max:0.85,
     str:0.50, sta:0.70, price:90, xp:8, style:"steady", color:"#96a06a", minLen:12, maxLen:28,
-    baits:{bread:0.95, worm:1.0, corn:0.85, bloodworm:0.55, shrimp:0.12, lure:0.08},
-    hours:[[4,24]], spots:{reeds:12, pier:4, bay:2, creek:3} },
+    baits:{bread:0.95, worm:1.0, corn:0.90, bloodworm:0.46, shrimp:0.06, lure:0.02},
+    hours:[[4,24]], layer:[0.55,1.0], layerName:"底层", spots:{reeds:12, pier:4, bay:2, creek:3} },
 
   { id:"bream", name:"鳊鱼", latin:"Abramis brama", min:0.35, max:2.2,
     str:0.62, sta:0.95, price:85, xp:14, style:"steady", color:"#a8a888", minLen:22, maxLen:46,
-    baits:{bread:0.55, worm:0.90, corn:0.82, bloodworm:0.60, shrimp:0.20, lure:0.08},
-    hours:[[19,4]], spots:{reeds:5, pier:6, bay:3, creek:2} },
+    baits:{bread:0.55, worm:0.85, corn:0.95, bloodworm:0.55, shrimp:0.12, lure:0.03},
+    hours:[[19,4]], layer:[0.62,1.0], layerName:"底层", spots:{reeds:5, pier:6, bay:3, creek:2} },
 
   { id:"carp", name:"鲤鱼", latin:"Cyprinus carpio", min:1.2, max:7.5,
     str:0.95, sta:1.40, price:45, xp:26, style:"slugger", color:"#c79a5a", minLen:38, maxLen:78,
-    baits:{bread:0.50, worm:0.85, corn:1.0, bloodworm:0.28, shrimp:0.25, lure:0.06},
-    hours:[[4,9],[17,23]], spots:{reeds:4, pier:5, bay:8, creek:1} },
+    baits:{bread:0.42, worm:0.70, corn:1.0, bloodworm:0.20, shrimp:0.12, lure:0.02},
+    hours:[[4,9],[17,23]], layer:[0.62,1.0], layerName:"底层", spots:{reeds:4, pier:5, bay:8, creek:1} },
 
   { id:"grasscarp", name:"草鱼", latin:"Ctenopharyngodon idella", min:2.0, max:11.0,
     str:1.05, sta:1.60, price:40, xp:32, style:"runner", color:"#8a9463", minLen:48, maxLen:100,
-    baits:{bread:0.28, worm:0.50, corn:1.0, bloodworm:0.12, shrimp:0.14, lure:0.06},
-    hours:[[6,18]], spots:{reeds:1, pier:2, bay:9, creek:0} },
+    baits:{bread:0.22, worm:0.35, corn:1.0, bloodworm:0.06, shrimp:0.08, lure:0.03},
+    hours:[[6,18]], layer:[0.28,0.78], layerName:"中下层", spots:{reeds:1, pier:2, bay:9, creek:0} },
 
   { id:"silvercarp", name:"白鲢", latin:"Hypophthalmichthys molitrix", min:1.5, max:6.5,
     str:0.90, sta:1.20, price:35, xp:24, style:"thrasher", color:"#c3cbc0", minLen:42, maxLen:82,
-    baits:{bread:1.0, worm:0.28, corn:0.42, bloodworm:0.10, shrimp:0.10, lure:0.05},
-    hours:[[7,19]], spots:{reeds:1, pier:2, bay:7, creek:0} },
+    baits:{bread:0.90, worm:0.20, corn:0.35, bloodworm:0.05, shrimp:0.04, lure:0.02},
+    hours:[[7,19]], layer:[0.08,0.50], layerName:"中上层", spots:{reeds:1, pier:2, bay:7, creek:0} },
 
   { id:"perch", name:"鲈鱼", latin:"Perca fluviatilis", min:0.25, max:2.0,
     str:0.60, sta:0.85, price:130, xp:16, style:"darter", color:"#8f9b57", minLen:20, maxLen:42,
-    baits:{bread:0.08, worm:0.55, corn:0.04, bloodworm:0.35, shrimp:1.0, lure:0.92},
-    hours:[[5,10],[16,23]], spots:{reeds:2, pier:9, bay:2, creek:5} },
+    baits:{bread:0.04, worm:0.55, corn:0.02, bloodworm:0.30, shrimp:1.0, lure:0.95},
+    hours:[[5,10],[16,23]], layer:[0.22,0.78], layerName:"中层", spots:{reeds:2, pier:9, bay:2, creek:5} },
 
   { id:"pike", name:"狗鱼", latin:"Esox lucius", min:1.0, max:6.5,
     str:0.95, sta:1.15, price:95, xp:28, style:"runner", color:"#71805a", minLen:40, maxLen:92,
-    baits:{bread:0.04, worm:0.35, corn:0.01, bloodworm:0.18, shrimp:0.85, lure:1.0},
-    hours:[[4,9],[19,24]], spots:{reeds:1, pier:7, bay:3, creek:5} },
+    baits:{bread:0.02, worm:0.28, corn:0.01, bloodworm:0.12, shrimp:0.90, lure:1.0},
+    hours:[[4,9],[19,24]], layer:[0.22,0.85], layerName:"中下层", spots:{reeds:1, pier:7, bay:3, creek:5} },
 
   { id:"catfish", name:"鲶鱼", latin:"Silurus glanis", min:2.5, max:14.0,
     str:1.15, sta:1.80, price:70, xp:38, style:"slugger", color:"#5c5f4c", minLen:52, maxLen:120,
-    baits:{bread:0.14, worm:0.90, corn:0.18, bloodworm:0.30, shrimp:1.0, lure:0.35},
-    hours:[[20,4]], spots:{reeds:1, pier:6, bay:8, creek:1} },
+    baits:{bread:0.08, worm:0.95, corn:0.12, bloodworm:0.18, shrimp:1.0, lure:0.25},
+    hours:[[20,4]], layer:[0.76,1.0], layerName:"底层", spots:{reeds:1, pier:6, bay:8, creek:1} },
 
   { id:"trout", name:"虹鳟", latin:"Oncorhynchus mykiss", min:0.40, max:2.8,
     str:0.78, sta:1.00, price:150, xp:22, style:"thrasher", color:"#b8857f", minLen:26, maxLen:56,
-    baits:{bread:0.18, worm:0.60, corn:0.08, bloodworm:1.0, shrimp:0.50, lure:0.80},
-    hours:[[4,10],[17,21]], spots:{reeds:0, pier:0, bay:1, creek:10} }
+    baits:{bread:0.10, worm:0.50, corn:0.04, bloodworm:1.0, shrimp:0.45, lure:0.85},
+    hours:[[4,10],[17,21]], layer:[0.06,0.60], layerName:"中上层", spots:{reeds:0, pier:0, bay:1, creek:10} }
 ];
 
 const RODS = [
@@ -497,12 +651,12 @@ const LINES = [
 ];
 
 const HOOKS = [
-  { id:"small", name:"小号袖钩", window:1.55, size:0.86, price:0,
-    desc:"钩条细、入口好，咬口窗口更宽。但大鱼容易拉直。" },
-  { id:"mid",   name:"中号伊势尼", window:1.15, size:1.00, price:180,
-    desc:"最通用的钩型。刺鱼干脆，大小通吃。" },
-  { id:"big",   name:"大号千又", window:0.95, size:1.14, price:420,
-    desc:"粗钩条专为大物准备。小鱼咬不进，但中鱼后很难脱钩。" }
+  { id:"small", name:"小号袖钩", window:1.45, size:0.86, price:0, cap:2.4,
+    desc:"钩条细、入口好，咬口窗口更宽。但四斤以上的鱼有可能把钩条拉直。" },
+  { id:"mid",   name:"中号伊势尼", window:1.15, size:1.00, price:180, cap:8,
+    desc:"最通用的钩型。刺鱼干脆，八公斤以内的鱼都稳。" },
+  { id:"big",   name:"大号千又", window:0.95, size:1.14, price:420, cap:20,
+    desc:"粗钩条专为大物准备，二十公斤也扛得住。小鱼咬不进，刺鱼窗口也更窄。" }
 ];
 
 const WEATHER = {
@@ -523,78 +677,240 @@ const STYLE = {
 /* ============================================================
    2. 存档与派生
    ============================================================ */
-// 存档 key 与其它小游戏保持一致（mg_xxx_v1）
+/* 存档位与合集里其它小游戏保持一致：mg_<game>_v1。
+   旧版本用过 northern-lake-save-v2（外壳 {v, at, g}），首次读取时自动迁移，老玩家不会掉档。 */
 const SAVE_KEY = "mg_fishing_v1";
-const LEGACY_KEY = "northern-lake-save-v2";   // 旧版本的 key，首次读取时迁移过来
+const LEGACY_KEY = "northern-lake-save-v2";
+const SAVE_VER = 3;
+const KEEPER_CAP = 10;
+let STORAGE_OK = true;
+let READ_BAD = false;     // readSave 的副产物：这一档存在但结构坏了
+let MIGRATED = false;     // 本次启动是否从旧存档位迁移过来
 
 function defaultState() {
   return {
+    v: SAVE_VER,
     money: 120, xp: 0, day: 1, time: 480, weather: "clear", wxTimer: 0,
     spot: "reeds", unlocked: ["reeds"],
     rod: "bamboo", line: "nylon2", hook: "small", bait: "worm",
+    baitDepth: 1.2,
     baits: { bread: 6, worm: 12, corn: 4, bloodworm: 2, shrimp: 2, lure: 2 },
-    book: {}, totalCatch: 0, best: {}, sound: true, firstRun: true
+    keeper: [], pendingCatch: null,
+    owned: { rods: ["bamboo"], lines: ["nylon2"], hooks: ["small"] },
+    book: {}, totalCatch: 0, best: {}, sound: true, firstRun: true, tutSeen: false
   };
 }
 let S = defaultState();
 
-const isNum = (v, d) => (typeof v === "number" && isFinite(v) ? v : d);
-const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+/* 存档校验：任何外来 / 损坏数据都先过滤成合法状态，再合并 */
+function sanitizeState(d) {
+  const out = defaultState();
+  if (!d || typeof d !== "object") return out;
 
+  const putNum = (k, lo, hi) => {
+    const v = d[k];
+    if (typeof v === "number" && isFinite(v)) out[k] = clamp(v, lo, hi);
+  };
+  putNum("money", 0, 90000000);
+  putNum("xp", 0, 90000000);
+  putNum("day", 1, 900000);
+  putNum("time", 0, 1439);
+  putNum("wxTimer", 0, 100000);
+  putNum("baitDepth", 0.2, 12);
+
+  if (WEATHER[d.weather]) out.weather = d.weather;
+  if (Array.isArray(d.unlocked)) {
+    const seen = { reeds: 1 };
+    out.unlocked = ["reeds"];
+    for (const id of d.unlocked) {
+      if (SPOTS.some(s => s.id === id) && !seen[id]) { seen[id] = 1; out.unlocked.push(id); }
+    }
+  }
+  if (SPOTS.some(s => s.id === d.spot) && out.unlocked.indexOf(d.spot) >= 0) out.spot = d.spot;
+
+  const own = d.owned && typeof d.owned === "object" ? d.owned : {};
+  const ownList = (arr, pool, base) => {
+    const out2 = base.slice();
+    if (Array.isArray(arr)) for (const id of arr) if (pool.some(x => x.id === id) && out2.indexOf(id) < 0) out2.push(id);
+    return out2;
+  };
+  out.owned = {
+    rods: ownList(own.rods, RODS, ["bamboo"]),
+    lines: ownList(own.lines, LINES, ["nylon2"]),
+    hooks: ownList(own.hooks, HOOKS, ["small"])
+  };
+  /* 装备必须同时存在且已购买，防止改档白嫖 */
+  const equip = (id, pool, owned) => (pool.some(x => x.id === id) && owned.indexOf(id) >= 0) ? id : owned[0];
+  out.rod = equip(d.rod, RODS, out.owned.rods);
+  out.line = equip(d.line, LINES, out.owned.lines);
+  out.hook = equip(d.hook, HOOKS, out.owned.hooks);
+  if (BAITS.some(x => x.id === d.bait)) out.bait = d.bait;
+
+  if (d.baits && typeof d.baits === "object") {
+    for (const b of BAITS) {
+      const n = d.baits[b.id];
+      if (typeof n === "number" && isFinite(n)) out.baits[b.id] = clamp(Math.round(n), 0, 9999);
+    }
+  }
+  if (Array.isArray(d.keeper)) {
+    out.keeper = d.keeper
+      .filter(k => k && typeof k === "object" && FISH.some(f => f.id === k.id))
+      .filter(k => Number.isFinite(Number(k.w)) && Number(k.w) > 0)
+      .slice(0, KEEPER_CAP)
+      .map(k => ({
+        id: k.id,
+        w: clamp(Number(k.w), 0.01, 200),
+        len: clamp(Math.round(Number(k.len)) || 1, 1, 400),
+        val: clamp(Math.round(Number(k.val)) || 0, 0, 9999999)
+      }));
+  }
+  /* 待结算的鱼：刷新后要能恢复结果卡 */
+  if (d.pendingCatch && typeof d.pendingCatch === "object" && FISH.some(f => f.id === d.pendingCatch.id) && Number.isFinite(Number(d.pendingCatch.w)) && Number(d.pendingCatch.w) > 0) {
+    const pc = d.pendingCatch;
+    out.pendingCatch = {
+      id: pc.id,
+      w: clamp(Number(pc.w), 0.01, 200),
+      len: clamp(Math.round(Number(pc.len)) || 1, 1, 400),
+      val: clamp(Math.round(Number(pc.val)) || 6, 1, 9999999),
+      rec: !!pc.rec,
+      spot: (SPOTS.some(x => x.id === pc.spot) ? pc.spot : "reeds"),
+      t: Number.isFinite(Number(pc.t)) ? clamp(Number(pc.t), 0, 1440) : 480
+    };
+  } else out.pendingCatch = null;
+  if (d.book && typeof d.book === "object") {
+    out.book = {};
+    for (const f of FISH) {
+      const b = d.book[f.id];
+      if (b && typeof b.n === "number") {
+        out.book[f.id] = { n: clamp(Math.round(b.n), 0, 999999), best: clamp(+b.best || 0, 0, 200) };
+      }
+    }
+  }
+  if (d.best && typeof d.best === "object") {
+    out.best = {};
+    for (const f of FISH) {
+      const w = d.best[f.id];
+      if (typeof w === "number" && isFinite(w) && w > 0) out.best[f.id] = clamp(w, 0, 200);
+    }
+  }
+  putNum("totalCatch", 0, 9000000);
+  out.sound = d.sound !== false;
+  out.firstRun = d.firstRun !== false;
+  out.tutSeen = d.tutSeen === true;
+  out.v = SAVE_VER;
+  return out;
+}
+
+function storageOK() {
+  try {
+    const k = "__nl_probe__";
+    localStorage.setItem(k, "1");
+    localStorage.removeItem(k);
+    return true;
+  } catch (e) { return false; }
+}
+
+/* 读取一个存档位。返回纯状态对象；不存在或结构不对返回 null。
+   兼容旧外壳 { v, at, g }，也兼容更老的「直接存状态」写法。 */
 function readSave(key) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    const d = JSON.parse(raw);
-    return isObj(d) ? d : null;
-  } catch (e) { return null; }
+  READ_BAD = false;
+  let raw = null;
+  try { raw = localStorage.getItem(key); } catch (e) { return null; }
+  if (!raw) return null;
+  let parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) { READ_BAD = true; return null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) { READ_BAD = true; return null; }
+  const inner = parsed.g;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) return inner;
+  return parsed;
 }
 
-function persist() {
+function saveGame() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(Object.assign({}, S)));
-  } catch (e) { /* 隐私模式或容量满：静默失败，不影响游玩 */ }
+    /* 只存状态本身，不带版本外壳 —— 和 mg_*_v1 其它存档位保持一致 */
+    localStorage.setItem(SAVE_KEY, JSON.stringify(S));
+    STORAGE_OK = true;
+  } catch (e) {
+    if (STORAGE_OK) {
+      STORAGE_OK = false;
+      toast("本地存储写入失败（隐私模式或空间已满），进度不会自动保存 —— 可在手册里导出存档。", "bad", 4400);
+    }
+  }
 }
-
-// 兼容两种调用名：内部统一用 persist，旧名保留
-const saveGame = persist;
+/* 旧调用名，内部实现统一指向 saveGame */
+const persist = saveGame;
 
 function loadGame() {
-  let d = readSave(SAVE_KEY);
-  let migrated = false;
-  if (!d) {
-    // 老存档：迁移到新 key，避免玩家进度丢失
-    d = readSave(LEGACY_KEY);
-    migrated = !!d;
+  STORAGE_OK = storageOK();
+  MIGRATED = false;
+  const primary = readSave(SAVE_KEY);
+  if (primary) { S = sanitizeState(primary); return; }
+  const primaryBad = READ_BAD;
+
+  /* 旧存档位：读过一次就写进新档，之后不再依赖它 */
+  const legacy = readSave(LEGACY_KEY);
+  if (legacy) {
+    S = sanitizeState(legacy);
+    MIGRATED = true;
+    saveGame();
+    return;
   }
-  if (!d) return;
-
-  const base = defaultState();
-  // 不能写成 Object.assign(base, d)：base 会被就地改写，
-  // 后面所有"回落到默认值"都会读到已被污染的值
-  S = Object.assign({}, base, d);
-
-  // 结构兜底：手改过的 / 半截写入的 / 旧版本的存档都不能把游戏搞崩
-  S.money = Math.max(0, isNum(S.money, base.money));
-  S.xp = Math.max(0, isNum(S.xp, 0));
-  S.day = Math.max(1, Math.round(isNum(S.day, 1)));
-  S.time = clamp(isNum(S.time, 480), 0, 1439);
-  S.wxTimer = isNum(S.wxTimer, 0);
-  S.totalCatch = Math.max(0, Math.round(isNum(S.totalCatch, 0)));
-  S.baits = Object.assign({}, base.baits, isObj(S.baits) ? S.baits : {});
-  S.book = isObj(S.book) ? S.book : {};
-  S.best = isObj(S.best) ? S.best : {};
-  S.sound = S.sound !== false;
-  S.unlocked = Array.isArray(S.unlocked) && S.unlocked.length ? S.unlocked.slice() : base.unlocked.slice();
-  if (!SPOTS.some(sp => sp.id === S.spot) || !S.unlocked.includes(S.spot)) {
-    S.spot = S.unlocked[0] || "reeds";
+  if (primaryBad) {
+    /* 坏档先留一份原始备份，方便手工抢救，再用初始档开局 */
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) localStorage.setItem(SAVE_KEY + "_bad", raw);
+    } catch (e) { /* 忽略 */ }
+    toast("存档损坏，原文已备份到 " + SAVE_KEY + "_bad，本局从初始档开始。", "bad", 4600);
   }
-  if (!RODS.some(r => r.id === S.rod)) S.rod = base.rod;
-  if (!LINES.some(l => l.id === S.line)) S.line = base.line;
-  if (!HOOKS.some(h => h.id === S.hook)) S.hook = base.hook;
-  if (!BAITS.some(b => b.id === S.bait)) S.bait = base.bait;
+  S = defaultState();
+}
 
-  if (migrated) persist();     // 迁移后立刻用新 key 落盘
+function exportSave() {
+  try {
+    const data = JSON.stringify({ v: SAVE_VER, at: Date.now(), g: S }, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "northern-lake-save.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast("存档已导出为 JSON 文件。", "good", 2200);
+  } catch (e) {
+    toast("导出失败：浏览器禁止了下载。", "bad", 2600);
+  }
+}
+
+function importSave(file) {
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const parsed = JSON.parse(String(rd.result));
+      const payload = parsed && parsed.g ? parsed.g : parsed;
+      if (!payload || typeof payload !== "object") throw new Error("bad");
+      S = sanitizeState(payload);
+      MIGRATED = false;
+      clearBob(); G.bite = null; G.fight = null; G.lastCatch = null; G.cast = null; G.wait = null;
+      UI.fight.classList.remove("on");
+      G.mode = "idle";
+      saveGame();
+      lastLevel = levelOf(S.xp);
+      applySpotVisuals();
+      syncHUD();
+      buildHelp();
+      renderCoverRecord();
+      toast("存档已导入：₽" + money0(S.money) + " · Lv." + levelOf(S.xp) + "。", "good", 2800);
+      if (S.pendingCatch) restorePendingCatch();
+    } catch (e) {
+      toast("这个文件不是有效的存档。", "bad", 2600);
+    }
+  };
+  rd.onerror = () => toast("读取文件失败。", "bad", 2200);
+  rd.readAsText(file);
 }
 
 const rod  = () => RODS.find(r => r.id === S.rod) || RODS[0];
@@ -605,6 +921,120 @@ const spot = () => SPOTS.find(s => s.id === S.spot) || SPOTS[0];
 const fishById = id => FISH.find(f => f.id === id);
 const levelOf = xp => clamp(1 + Math.floor(Math.pow(xp / 46, 0.78)), 1, 30);
 const xpForLevel = lv => Math.ceil(46 * Math.pow(lv - 1, 1 / 0.78));
+
+/* ============================================================
+   2b. 存档摘要（封面记录）
+   ============================================================ */
+/* 有实际进度才算「玩过」：只看钱会把买了装备又花光的老档判成新玩家 */
+function hasProgress() {
+  return !!(S.totalCatch > 0 || Object.keys(S.book || {}).length > 0 || S.xp > 0 ||
+            S.money !== 120 || (S.unlocked && S.unlocked.length > 1));
+}
+
+/* 封面记录：其它小游戏在标题页给一眼纪录，钓鱼这里给「上次到哪儿了」 */
+function renderCoverRecord() {
+  const box = $("cover-record");
+  if (!box) return;
+  if (!hasProgress()) {
+    box.classList.add("hide");
+    box.innerHTML = "";
+    return;
+  }
+  const got = FISH.filter(f => S.book[f.id]).length;
+  box.classList.remove("hide");
+  box.innerHTML =
+    "<span>累计上岸 <b>" + (S.totalCatch | 0) + "</b> 条</span>" +
+    "<span>图鉴 <b>" + got + " / " + FISH.length + "</b></span>" +
+    "<span>Lv.<b>" + levelOf(S.xp) + "</b></span>" +
+    "<span><b>₽" + money0(S.money) + "</b></span>" +
+    (MIGRATED ? '<em class="mig">已继承旧版本存档</em>' : "");
+}
+
+/* ============================================================
+   2b. 深度场与鱼层
+   ============================================================ */
+/* 深度范围从真实深度场采样得出，避免把互不相邻的极值相加 */
+const depthRangeCache = new Map();
+function spotDepthRange(sp) {
+  sp = sp || spot();
+  const key = sp.id + ":" + Math.round(W) + "x" + Math.round(H);
+  const hit = depthRangeCache.get(key);
+  if (hit) return hit;
+  let mn = 99, mx = 0;
+  const top = VIEW.farBank, bot = VIEW.shoreY, span = Math.max(1, bot - top);
+  const scan = (x, y) => {
+    const d = depthAt(x, y, sp);
+    if (d < mn) mn = d;
+    if (d > mx) mx = d;
+  };
+  for (let iy = 1; iy <= 20; iy++) {
+    const y = top + span * (iy / 21);
+    for (let ix = 0; ix <= 28; ix++) scan((ix / 28) * W, y);
+  }
+  /* 网格可能错过坑心，单独补采深坑中心 */
+  for (const h of (sp.holes || [])) {
+    const hx = W * h.x, hy = top + span * h.y;
+    scan(hx, hy);
+    scan(hx - span * h.r * 0.5, hy);
+    scan(hx + span * h.r * 0.5, hy);
+    scan(hx, hy - span * h.r * 0.5);
+    scan(hx, hy + span * h.r * 0.5);
+  }
+  const r = {
+    min: Math.max(0.3, Math.round(mn * 10) / 10),
+    max: Math.round(mx * 10) / 10
+  };
+  depthRangeCache.set(key, r);
+  return r;
+}
+function spotMaxDepth(sp) { return spotDepthRange(sp).max; }
+function spotMinDepth(sp) { return spotDepthRange(sp).min; }
+/* 岸坡 + 深坑叠加。y 越远离岸越深，深坑处局部加深 */
+function depthAt(x, y, sp) {
+  sp = sp || spot();
+  const top = VIEW.farBank, bot = VIEW.shoreY;
+  const span = Math.max(1, bot - top);
+  const t = clamp((bot - y) / span, 0, 1);
+  let d = lerp(sp.shoreDepth, sp.maxDepth, Math.pow(t, 1.3));
+  for (const h of (sp.holes || [])) {
+    const hx = W * h.x, hy = top + span * h.y, r = span * h.r;
+    const k = clamp(1 - dist2(x, y, hx, hy) / r, 0, 1);
+    d += h.add * k * k * (3 - 2 * k);
+  }
+  return Math.max(0.35, d);
+}
+function depthBand(zr) {
+  if (zr < 0.24) return "上层";
+  if (zr < 0.52) return "中层";
+  if (zr < 0.8) return "中下层";
+  return "底层";
+}
+function layerFit(f, zr) {
+  const lo = f.layer[0], hi = f.layer[1];
+  if (zr >= lo && zr <= hi) return 1;
+  const d = zr < lo ? lo - zr : zr - hi;
+  return Math.max(0, 1 - d / 0.2);
+}
+/* 一次抛竿的完整环境上下文 */
+function ctxAt(x, y) {
+  const d = depthAt(x, y);
+  const z = Math.min(S.baitDepth, Math.max(0.2, d - 0.06));
+  return {
+    spot: S.spot, bait: S.bait, depth: d, z,
+    zr: clamp(z / Math.max(0.3, d), 0, 1),
+    bottom: S.baitDepth >= d - 0.1
+  };
+}
+function ctxNow() {
+  const b = G.bob;
+  if (b && b.ctx) return b.ctx;
+  return ctxAt(W * 0.5, (VIEW.farBank + VIEW.shoreY) * 0.55);
+}
+
+/* 抛投半径随竿长变化：24m / 32m / 44m 对应不同的可达水面 */
+function rodMaxRange() { return Math.max.apply(null, RODS.map(r => r.range)); }
+function pxPerMeter() { return VIEW.castPx / rodMaxRange(); }
+function castReachPx() { return VIEW.castPx * clamp(rod().range / rodMaxRange(), 0.44, 1); }
 
 /* ============================================================
    3. 音效（WebAudio 程序化合成，无外部资源）
@@ -670,7 +1100,12 @@ const UI = {
   modal: $("modal"), modalTitle: $("modal-title"), modalBody: $("modal-body"),
   modalKicker: $("modal-kicker"), cover: $("cover"),
   fTen: $("f-ten"), fTenPct: $("f-tenpct"), fSta: $("f-sta"), fStaPct: $("f-stapct"),
-  fDist: $("f-dist"), fTip: $("f-tip")
+  fDist: $("f-dist"), fTip: $("f-tip"), fProg: $("f-prog"),
+  keeperBtn: $("ui-keeper"), depthBox: $("ui-depth"),
+  bd: $("ui-bd"), wd: $("ui-wd"), band: $("ui-band"),
+  tut: $("tut"), tutCard: $("tut-card"), tutK: $("tut-k"), tutH: $("tut-h"),
+  tutArt: $("tut-art"), tutBody: $("tut-body"), tutDots: $("tut-dots"),
+  tutPrev: $("tut-prev"), tutNext: $("tut-next")
 };
 
 function toast(text, kind, ms) {
@@ -1763,7 +2198,7 @@ function drawAimUI() {
   /* 可及范围弧 */
   ctx.save();
   ctx.beginPath();
-  ctx.arc(a.x, a.y, VIEW.castPx, -Math.PI * 0.995, -Math.PI * 0.005);
+  ctx.arc(a.x, a.y, castReachPx(), -Math.PI * 0.995, -Math.PI * 0.005);
   ctx.strokeStyle = "rgba(226,246,238,0.16)";
   ctx.lineWidth = 1.2;
   ctx.setLineDash([6, 9]);
@@ -1801,14 +2236,41 @@ function drawAimUI() {
   ctx.lineWidth = 1.4;
   ctx.stroke();
 
-  /* 距离文字 */
+  /* 深坑等深线（只在瞄准时提示地形） */
+  const sp = spot();
+  const span = Math.max(1, VIEW.shoreY - VIEW.farBank);
+  for (const h of (sp.holes || [])) {
+    const hx = W * h.x, hy = VIEW.farBank + span * h.y, r = span * h.r;
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, r, r * 0.78, 0, 0, TAU);
+    ctx.strokeStyle = "rgba(160,215,225,0.2)";
+    ctx.setLineDash([4, 7]);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.ellipse(hx, hy, r * 0.6, r * 0.46, 0, 0, TAU);
+    ctx.strokeStyle = "rgba(160,215,225,0.09)";
+    ctx.stroke();
+    ctx.font = "500 " + (10 * s) + "px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(158,212,222,0.52)";
+    ctx.fillText("深坑 +" + h.add.toFixed(1) + "m", hx, hy - r * 0.78 - 5 * s);
+  }
+
+  /* 距离与水深 */
+  const dep = depthAt(p.x, p.y);
   ctx.font = "500 " + (12 * s) + "px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(238,246,240,0.88)";
-  ctx.fillText(aim.dist.toFixed(1) + " m", p.x, p.y - 16 * s);
+  ctx.fillStyle = "rgba(238,246,240,0.9)";
+  ctx.fillText(aim.dist.toFixed(1) + " m", p.x, p.y - 28 * s);
+  ctx.font = "500 " + (11 * s) + "px system-ui, sans-serif";
+  ctx.fillStyle = dep < 1.6 ? "rgba(200,226,190,0.88)" : dep < 4 ? "rgba(168,216,214,0.9)" : "rgba(150,190,228,0.94)";
+  ctx.fillText("水深 " + dep.toFixed(1) + " m", p.x, p.y + 34 * s);
   if (!inRange) {
-    ctx.fillStyle = "rgba(255,160,130,0.9)";
-    ctx.fillText("超出竿长", p.x, p.y + 26 * s);
+    ctx.font = "500 " + (11 * s) + "px system-ui, sans-serif";
+    ctx.fillStyle = "rgba(255,160,130,0.92)";
+    ctx.fillText("超出竿长", p.x, p.y + 50 * s);
   }
   ctx.restore();
 }
@@ -1984,9 +2446,9 @@ function render(t, dt) {
 const G = {
   mode: "idle",            // idle | aim | cast | wait | fight | land
   bob: null, cast: null, bite: null, fight: null,
-  visitor: null, wait: null,
+  wait: null,
   input: { reel: false, give: false },
-  paused: true, started: false, timeScale: 2,
+  paused: true, autoPaused: false, started: false, timeScale: 2, tutOpen: false,
   saveT: 0, hudT: 0, ambientT: 0, lastCatch: null
 };
 
@@ -2001,47 +2463,59 @@ function isActiveHour(f, hour) {
   return false;
 }
 
-function bestAppeal() {
-  const hour = (S.time / 60) % 24;
-  let best = 0;
-  for (const f of FISH) {
-    if (!(f.spots[S.spot] > 0)) continue;
-    let a = f.baits[S.bait] || 0;
-    if (!isActiveHour(f, hour)) a *= 0.45;
-    if (a > best) best = a;
-  }
-  return best;
+function hookFit(f) {
+  const hs = (hook().size - 0.86) / 0.28;   // 0（小钩）… 1（大钩）
+  return f.max >= 1.5 ? (0.82 + hs * 0.26) : (1.18 - hs * 0.26);
 }
 
-function fishWeightFor(f, hour) {
-  const spotW = f.spots[S.spot] || 0;
+/* w = 丰度 × 钓点契合 × 饵料契合 × 水层契合 × 时段契合 × 钩型 */
+function fishWeightFor(f, hour, cx) {
+  const spotW = f.spots[cx.spot] || 0;
   if (spotW <= 0) return 0;
-  const act = isActiveHour(f, hour) ? 1 : 0.32;
-  const baitW = clamp(f.baits[S.bait] === undefined ? 0.02 : f.baits[S.bait], 0.02, 1);
-  const bait = Math.pow(baitW, 1.45);
-  const big = f.max >= 1.5;
-  const hs = (hook().size - 0.86) / 0.28;
-  const hb = big ? (0.78 + hs * 0.32) : (1.30 - hs * 0.34);
+  const baitW = f.baits[cx.bait];
+  if (!(baitW >= 0.12)) return 0;            // 不对路的饵：真的没口，不再兜底
+  const lf = layerFit(f, cx.zr);
+  if (lf <= 0) return 0;                     // 饵不在它待的水层
+  const timeW = isActiveHour(f, hour) ? 1 : 0.10;
   const wx = (S.weather === "rain" && (f.style === "darter" || f.style === "runner")) ? 1.18 : 1;
   const linePen = S.line === "braid12" ? 0.9 : 1;
-  return spotW * act * bait * hb * wx * linePen;
+  return spotW * Math.pow(baitW, 1.25) * timeW * lf * hookFit(f) * wx * linePen;
 }
 
-function pickSpecies() {
-  const hour = (S.time / 60) % 24;
+function speciesWeights(cx, hour) {
+  if (hour === undefined) hour = (S.time / 60) % 24;
   const list = [];
   let total = 0;
   for (const f of FISH) {
-    const w = fishWeightFor(f, hour);
+    const w = fishWeightFor(f, hour, cx);
     if (w > 0) { list.push({ f, w }); total += w; }
   }
-  if (!list.length) return null;
+  return { list, total };
+}
+
+/* 个体大小：普通 / 大型 / 纪录候选，常见鱼也能刷重量纪录 */
+function rollSize() {
+  const r = Math.random();
+  if (r < 0.032) return 0.9 + Math.random() * 0.1;
+  if (r < 0.2) return 0.68 + Math.random() * 0.22;
+  return Math.pow(Math.random(), 1.75) * 0.66;
+}
+
+function pickSpecies(cx) {
+  const { list, total } = speciesWeights(cx);
+  if (!list.length || total <= 0) return null;
   let r = Math.random() * total, chosen = list[0].f;
   for (const it of list) { r -= it.w; if (r <= 0) { chosen = it.f; break; } }
-  let sr = Math.pow(Math.random(), 1.9);
-  if (Math.random() < 0.055) sr = 0.86 + Math.random() * 0.14;
-  sr = clamp(sr, 0.03, 1);
-  return { sp: chosen, sizeRatio: sr, weight: lerp(chosen.min, chosen.max, sr) };
+  const sizeRatio = clamp(rollSize(), 0.03, 1);
+  return { sp: chosen, sizeRatio, weight: lerp(chosen.min, chosen.max, sizeRatio) };
+}
+
+/* 咬钩速率 λ（每秒）。与“咬哪种鱼”分开，等待时间不依赖帧率 */
+function biteRate(cx) {
+  const { total } = speciesWeights(cx);
+  if (total < 0.9) return 0;
+  const wx = (WEATHER[S.weather] || WEATHER.clear).bite;
+  return clamp(0.075 * clamp(total / 8, 0, 2.6) * wx * spot().fishRate, 0.035, 0.5);
 }
 
 function pickAmbientSpecies() {
@@ -2056,6 +2530,32 @@ function pickAmbientSpecies() {
   let r = Math.random() * total, chosen = list[0].f;
   for (const it of list) { r -= it.w; if (r <= 0) { chosen = it.f; break; } }
   return chosen;
+}
+
+/* 无鱼讯时给出可执行建议，而不是随便发一条鱼 */
+function hintText(cx) {
+  const hour = (S.time / 60) % 24;
+  let bestSp = null, bestScore = 0;
+  for (const f of FISH) {
+    const sw = f.spots[cx.spot] || 0;
+    if (sw <= 0) continue;
+    const tw = isActiveHour(f, hour) ? 1 : 0.1;
+    const score = sw * tw * Math.max(f.baits[cx.bait] || 0, 0.01);
+    if (score > bestScore) { bestScore = score; bestSp = f; }
+  }
+  if (!bestSp) return "这个钓点现在没有鱼讯。";
+  const baitW = bestSp.baits[cx.bait] || 0;
+  if (baitW < 0.12) {
+    let bb = null, bv = 0;
+    for (const b of BAITS) {
+      const v = (bestSp.baits[b.id] || 0) * (S.baits[b.id] > 0 ? 1 : 0.55);
+      if (v > bv) { bv = v; bb = b; }
+    }
+    return "没有鱼认" + bait().name + "。这里更吃" + (bb ? bb.name : "蚯蚓") + "。";
+  }
+  const mid = (bestSp.layer[0] + bestSp.layer[1]) / 2;
+  const z = clamp(mid * cx.depth, 0.3, cx.depth - 0.05);
+  return "鱼在" + bestSp.layerName + "（约 " + z.toFixed(1) + " m），把饵深调到那儿。";
 }
 
 function makeFish(sp, sizeRatio, x, y) {
@@ -2074,6 +2574,15 @@ function makeFish(sp, sizeRatio, x, y) {
    15. 抛竿
    ============================================================ */
 function consumeBait() {
+  const total = BAITS.reduce((a, b) => a + (S.baits[b.id] || 0), 0);
+  if (total <= 0) {
+    if (S.money >= 30) return false;
+    /* 破产保底：不让玩家卡在“没饵也没钱”的死局里 */
+    S.baits.bread = (S.baits.bread || 0) + 6;
+    S.baits.worm = (S.baits.worm || 0) + 4;
+    toast("村口的孩子送来半罐蚯蚓和一把面包屑 —— 先钓着。", "", 3400);
+    saveGame();
+  }
   if ((S.baits[S.bait] || 0) <= 0) {
     const alt = BAITS.find(b => b.id !== S.bait && (S.baits[b.id] || 0) > 0);
     if (!alt) return false;
@@ -2103,9 +2612,9 @@ function setAimPoint(x, y) {
   let dx = x - a.x, dy = y - a.y;
   if (dy > -40) dy = -40;
   let d = Math.hypot(dx, dy);
-  const maxPx = VIEW.castPx;
+  const maxPx = castReachPx();
   if (d > maxPx) { dx *= maxPx / d; dy *= maxPx / d; d = maxPx; }
-  const pxPerM = VIEW.castPx / rod().range;
+  const pxPerM = pxPerMeter();
   WORLD.aim.point = { x: a.x + dx, y: a.y + dy };
   WORLD.aim.dist = d / pxPerM;
 }
@@ -2139,25 +2648,27 @@ function finishCast() {
   const c = G.cast;
   G.cast = null;
   if (!c) { G.mode = "idle"; return; }
+  const cx = ctxAt(c.to.x, c.to.y);
   const b = {
-    x: c.to.x, y: c.to.y, dist: c.dist,
+    x: c.to.x, y: c.to.y, dist: c.dist, ctx: cx,
+    nx: c.to.x / Math.max(1, W), ny: c.to.y / Math.max(1, H),
     scale: 1, bob: 0, submerge: 0, visible: true
   };
   setBob(b);
   G.mode = "wait";
-  const appeal = bestAppeal();
-  G.wait = { t: 0, next: Math.max(0.8, rand(1.3, 3.0) / Math.max(0.42, appeal)), tries: 0 };
+  const lam = biteRate(cx);
+  G.wait = { t: 0, lam, none: lam <= 0, hintT: 0, hintN: 0 };
   spawnRipple(b.x, b.y, 30, { ttl: 1.4, a: 0.55, w: 2 });
   spawnRipple(b.x, b.y, 16, { ttl: 1.0, a: 0.4, w: 1.2 });
   spawnSplash(b.x, b.y, 12, 0.9);
   Sound.splash();
   syncPrompt();
+  syncDepthUI();
 }
 
 function recallLine(msg) {
   clearBob();
   G.bite = null;
-  if (G.visitor) { G.visitor.state = "flee"; G.visitor.angle = rand(0, TAU); G.visitor = null; }
   G.mode = "idle";
   if (msg) toast(msg, "", 1700);
   syncPrompt();
@@ -2165,40 +2676,30 @@ function recallLine(msg) {
 
 /* ============================================================
    16. 等待与咬口
+   鱼只在咬钩成立时创建，游动不暴露任何信息 —— 一切读浮漂。
    ============================================================ */
-function spawnVisitor() {
-  if (G.visitor || !G.bob) return;
-  const cand = pickSpecies();
-  if (!cand) return;
-  const appeal = cand.sp.baits[S.bait] || 0;
-  if (appeal < 0.18 && Math.random() < 0.62) {
-    const b = G.bob;
-    spawnRipple(b.x + rand(-40, 40), b.y + rand(-30, 30), rand(18, 30), { ttl: 1.2, a: 0.18, w: 1 });
-    if (Math.random() < 0.4) toast("水下毫无动静 —— 这款饵似乎不对路。", "", 1500);
-    return;
-  }
-  const b = G.bob;
-  const ang = rand(0, TAU);
-  const dpx = rand(150, 280);
-  const yTop = VIEW.farBank + 30, yBot = Math.max(yTop + 20, waterBottom() - 12);
-  let x = clamp(b.x + Math.cos(ang) * dpx, 30, W - 30);
-  let y = clamp(b.y + Math.sin(ang) * dpx, yTop, yBot);
-  if (dist2(x, y, b.x, b.y) < 110) { x = clamp(b.x + 160, 30, W - 30); y = clamp(b.y - 130, yTop, yBot); }
-  const f = makeFish(cand.sp, cand.sizeRatio, x, y);
-  f.state = "approach";
-  f.speed = rand(95, 135);
-  f.depth = 0.16;
-  WORLD.fishes.push(f);
-  G.visitor = f;
-  spawnRipple(x, y, 16, { ttl: 1, a: 0.22, w: 1 });
+function beginBite() {
+  if (!G.bob || G.bite) return;
+  const cand = pickSpecies(ctxNow());
+  if (!cand) { if (G.wait) G.wait.lam = 0; return; }
+  const f = makeFish(cand.sp, cand.sizeRatio, G.bob.x, G.bob.y);
+  f.state = "nibble";
+  f.speed = 8;
+  G.bite = { phase: "nibble", t: 0, taps: randi(2, 4), tapT: 0.55, fish: f, window: 0 };
+  syncPrompt();
 }
 
-function beginNibble(f) {
-  if (!G.bob || G.bite) return;
-  f.state = "nibble";
-  f.speed = 10;
-  G.bite = { phase: "nibble", t: 0, taps: randi(2, 4), tapT: 0.52, fish: f, window: 0 };
-  G.visitor = null;
+/* 调整饵深 / 换饵后重算当前这一竿的咬钩速率 */
+function refreshWaitCtx() {
+  if (G.bob && (G.mode === "wait" || G.mode === "aim")) {
+    G.bob.ctx = ctxAt(G.bob.x, G.bob.y);
+    if (G.wait) {
+      G.wait.lam = biteRate(G.bob.ctx);
+      G.wait.none = G.wait.lam <= 0;
+      G.wait.hintT = 0;
+    }
+  }
+  syncDepthUI();
   syncPrompt();
 }
 
@@ -2221,16 +2722,31 @@ function startTake() {
 
 function updateWait(dt) {
   const w = G.wait;
-  if (!w) return;
+  if (!w || !G.bob) return;
   w.t += dt;
-  if (!G.bite && G.bob) {
-    G.bob.bob = lerp(G.bob.bob, Math.sin(WORLD.t * 2.1) * 0.55, Math.min(1, dt * 4));
+
+  /* 时段 / 天气 / 调整饵深都会改变鱼口，等待中定期重算 */
+  w.calcT = (w.calcT || 0) + dt;
+  if (w.calcT >= 0.9) {
+    w.calcT = 0;
+    G.bob.ctx = ctxAt(G.bob.x, G.bob.y);
+    w.lam = biteRate(G.bob.ctx);
+    w.none = w.lam <= 0;
   }
-  if (!G.visitor && !G.bite && w.t > w.next) {
-    w.t = 0;
-    w.next = rand(1.1, 2.6);
-    w.tries++;
-    spawnVisitor();
+
+  if (!G.bite) {
+    if (w.lam > 0 && Math.random() < 1 - Math.exp(-w.lam * dt)) {
+      beginBite();
+      return;
+    }
+    w.hintT += dt;
+    const patience = w.lam > 0 ? 18 : 7;
+    if (w.hintT > patience) {
+      w.hintT = 0;
+      w.hintN++;
+      toast(hintText(G.bob.ctx || ctxNow()), "", 3400);
+    }
+    G.bob.bob = lerp(G.bob.bob, Math.sin(WORLD.t * 2.1) * 0.55, Math.min(1, dt * 4));
   }
 }
 
@@ -2288,7 +2804,7 @@ function strike() {
   const B = G.bite;
   if (B && B.phase === "take") { hookSuccess(); return; }
   if (B && B.phase === "nibble") { scareFish(); return; }
-  recallLine("空竿收回。饵还在，换个落点再抛。");
+  recallLine("空竿收回。这一竿的饵已经泡散了。");
 }
 
 function hookSuccess() {
@@ -2296,6 +2812,9 @@ function hookSuccess() {
   if (!B || !G.bob) return;
   const f = B.fish;
   f.state = "hooked";
+  f.pos.x = G.bob.x;
+  f.pos.y = G.bob.y;
+  if (WORLD.fishes.indexOf(f) < 0) WORLD.fishes.push(f);
   G.bite = null;
   startFight(f, G.bob.dist);
 }
@@ -2307,15 +2826,16 @@ const BEHAVIOR_MUL = { run: 1.32, hold: 0.86, thrash: 1.08, rest: 0.44 };
 
 function startFight(f, dist) {
   const dir = norm(G.bob.x - VIEW.angler.x, G.bob.y - VIEW.angler.y);
+  const startDist = clamp(dist, 3, 60);
   G.fight = {
     sp: f.sp, f, weight: f.weight, lenCm: f.lenCm,
-    distance: clamp(dist, 3, 60),
+    distance: startDist, startDist,
     tension: 0.18, stamina: 1,
-    behavior: "hold", bT: rand(0.9, 1.8),
+    behavior: "hold", bT: rand(0.9, 1.8), warnT: 0, pending: null,
     baseAng: Math.atan2(dir.y, dir.x),
     lateral: rand(-0.12, 0.12),
     fishPos: { x: G.bob.x, y: G.bob.y },
-    breakT: 0, elapsed: 0, splashT: 0, reelSnd: 0
+    breakT: 0, elapsed: 0, splashT: 0, reelSnd: 0, slackT: 0, bend: 0
   };
   G.mode = "fight";
   clearBob();
@@ -2333,7 +2853,7 @@ function updateFightPos(dt) {
   F.lateral += (Math.random() - 0.5) * dt * move;
   F.lateral = clamp(F.lateral, -0.52, 0.52);
   F.lateral *= (1 - dt * 0.35);
-  const pxPerM = VIEW.castPx / rod().range;
+  const pxPerM = pxPerMeter();
   const dpx = Math.min(F.distance * pxPerM, VIEW.castPx * 1.04);
   const ang = F.baseAng + F.lateral;
   F.fishPos.x = clamp(VIEW.angler.x + Math.cos(ang) * dpx, 22, W - 22);
@@ -2346,7 +2866,21 @@ function updateFight(dt) {
   F.elapsed += dt;
 
   const st = STYLE[F.sp.style] || STYLE.steady;
-  if (F.bT <= 0) {
+
+  /* 冲刺预告：先炸水花，再真正发力，给玩家 0.6–0.9 秒反应 */
+  if (F.warnT > 0) {
+    F.warnT -= dt;
+    if (F.warnT <= 0 && F.pending) {
+      F.behavior = F.pending;
+      F.pending = null;
+      F.bT = rand(st.dur[0], st.dur[1]);
+      F.tension = Math.min(1.35, F.tension + 0.1);
+      Sound.tone(120, 0.32, "sawtooth", 0.07, 70);
+      spawnSplash(F.fishPos.x, F.fishPos.y, 12, 1.25);
+    }
+  }
+
+  if (F.bT <= 0 && !F.pending) {
     const pRun = st.run * (0.55 + F.stamina * 0.7);
     const pHold = st.hold;
     const pThrash = st.thrash * (0.45 + F.stamina * 0.8);
@@ -2358,15 +2892,26 @@ function updateFight(dt) {
     else if (k < pRun + pHold) nb = "hold";
     else if (k < pRun + pHold + pThrash) nb = "thrash";
     else nb = "rest";
-    F.behavior = nb;
-    F.bT = rand(st.dur[0], st.dur[1]) * (F.stamina < 0.18 ? 1.6 : 1);
-    if (nb === "run" && F.stamina > 0.15) Sound.tone(140, 0.25, "sawtooth", 0.05, 90);
+
+    if (nb === "run" && F.stamina > 0.18) {
+      F.pending = "run";
+      F.warnT = rand(0.62, 0.9);
+      F.behavior = "hold";
+      F.bT = 99;
+      spawnSplash(F.fishPos.x, F.fishPos.y, 9, 1.05);
+      spawnRipple(F.fishPos.x, F.fishPos.y, 46, { ttl: 1.0, a: 0.42, w: 2.1 });
+      Sound.tone(84, 0.28, "triangle", 0.055, 58);
+    } else {
+      F.behavior = nb;
+      F.bT = rand(st.dur[0], st.dur[1]) * (F.stamina < 0.18 ? 1.6 : 1);
+    }
   }
   F.bT -= dt;
 
   /* 拉力 */
   const sizeRatio = clamp((F.weight - F.sp.min) / Math.max(0.001, F.sp.max - F.sp.min), 0, 1);
   let pull = F.sp.str * (0.55 + 0.45 * sizeRatio) * (0.70 + 0.50 * F.stamina) * BEHAVIOR_MUL[F.behavior];
+  if (F.behavior === "run") pull *= 1.14;          // 冲刺时硬顶，张力会明显上冲
   if (F.stamina <= 0.001) pull *= 0.42;
   const load = pull / line().max;
 
@@ -2375,12 +2920,16 @@ function updateFight(dt) {
     F.tension = Math.max(0, F.tension - 7.0 * dt);
     F.distance += (2.4 * (0.55 + F.stamina)) * dt;
   } else if (inp.reel) {
-    const target = clamp(load * 0.62 + 0.30, 0, 1.28);
-    F.tension += (target - F.tension) * Math.min(1, 4.4 * dt);
-    const eff = 0.24 + 0.76 * clamp(F.tension / 0.72, 0, 1);
-    F.distance -= 2.25 * rod().reel * eff * dt;
+    /* 收线张力随负载上升；顶到 1 附近必须松手，装备只扩大容错 */
+    const sprint = F.behavior === "run" ? 0.3 : 0;      // 冲刺时继续硬收，张力直接冲红
+    const target = clamp(0.08 + load * 0.98 + sprint, 0, 1.4);
+    F.tension += (target - F.tension) * Math.min(1, 5.0 * dt);
+    const tq = clamp(F.tension / 0.72, 0, 1);
+    const over = clamp((F.tension - 0.92) / 0.2, 0, 1);   // 接近断线时收线效率骤降
+    const eff = (0.16 + 0.84 * tq) * (1 - over * 0.55);
+    F.distance -= 1.75 * rod().reel * eff * dt;
   } else {
-    const target = Math.max(0, load * 0.30 - 0.10);
+    const target = Math.max(0, load * 0.26 - 0.10);
     F.tension += (target - F.tension) * Math.min(1, 5.0 * dt);
     if (F.behavior === "run") {
       F.distance += st.lineOut * (0.55 + 0.5 * F.stamina) * dt;
@@ -2390,8 +2939,25 @@ function updateFight(dt) {
   }
   F.tension = clamp(F.tension, 0, 1.4);
 
-  /* 体力 */
-  F.stamina = Math.max(0, F.stamina - dt * (0.062 + F.tension * 0.118) / Math.max(0.6, F.sp.sta));
+  /* 一直松线：张力归零太久会脱钩 */
+  if (F.tension < 0.1 && !inp.reel) F.slackT += dt;
+  else F.slackT = Math.max(0, F.slackT - dt * 1.6);
+  if (F.slackT > 5) { escapeFish("线松得太久 —— 钩从鱼嘴里滑了出来。"); return; }
+
+  /* 体力：主要在对抗中消耗，松线时缓慢恢复 */
+  if (F.tension > 0.1) {
+    const work = F.tension - 0.06;
+    const resist = F.behavior === "run" ? 1.5 : 1;
+    F.stamina = Math.max(0, F.stamina - dt * (work * 0.17 * resist) / Math.max(0.6, F.sp.sta));
+  } else {
+    F.stamina = Math.min(1, F.stamina + dt * 0.045);
+  }
+
+  /* 小钩遇到大鱼：持续高张力会把钩条拉直 */
+  if (F.weight > hook().cap) {
+    F.bend = (F.bend || 0) + dt * (F.weight / hook().cap - 1) * (0.35 + F.tension) * 0.075;
+    if (F.bend >= 1) { bentHook(); return; }
+  }
 
   /* 渔轮棘轮声 */
   F.reelSnd = (F.reelSnd || 0) - dt;
@@ -2433,12 +2999,17 @@ function updateFight(dt) {
   UI.fTenPct.style.color = F.tension > 0.86 ? "#ff9a7a" : (F.tension > 0.68 ? "#f0cf7a" : "#e9dfc8");
   UI.fSta.style.width = (F.stamina * 100).toFixed(1) + "%";
   UI.fStaPct.textContent = Math.round(F.stamina * 100) + "%";
+  const prog = clamp((F.startDist - F.distance) / Math.max(0.6, F.startDist - 1.4), 0, 1);
+  UI.fProg.style.width = (prog * 100).toFixed(1) + "%";
   UI.fDist.textContent = F.distance.toFixed(1) + " m";
-  UI.fTip.textContent = F.stamina < 0.05
-    ? "鱼已力竭 —— 稳住收线"
-    : (F.behavior === "run" ? "鱼在冲刺，松手或泄力"
-      : (F.behavior === "thrash" ? "鱼在甩头，注意张力尖峰"
-        : (F.tension > 0.86 ? "危险！松手泄力" : "按住收线")));
+  UI.fTip.textContent = F.warnT > 0
+    ? "水花炸开 —— 它要冲了，松手准备"
+    : (F.slackT > 2.5 ? "线松太久了 —— 快收一点"
+      : (F.weight > hook().cap && F.bend > 0.45 ? "钩条在受力，随时会被拉直"
+        : (F.stamina < 0.05 ? "鱼已力竭 —— 稳住收线"
+          : (F.behavior === "run" ? "鱼在冲刺，松手或泄力"
+            : (F.behavior === "thrash" ? "鱼在甩头，注意张力尖峰"
+              : (F.tension > 0.86 ? "危险！松手泄力" : "按住收线"))))));
 }
 
 function breakLine() {
@@ -2456,7 +3027,7 @@ function breakLine() {
   syncPrompt();
 }
 
-function escapeFish() {
+function escapeFish(msg) {
   const F = G.fight;
   if (!F) return;
   const name = F.sp.name;
@@ -2464,7 +3035,21 @@ function escapeFish() {
   UI.fight.classList.remove("on");
   G.fight = null;
   G.mode = "idle";
-  toast(name + "把线拖到了尽头，脱钩了。抛投点离岸太远时更难控鱼。", "bad", 2800);
+  toast(msg || (name + "把线拖到了尽头，脱钩了。抛投点离岸太远时更难控鱼。"), "bad", 2800);
+  Sound.fail();
+  syncPrompt();
+}
+
+function bentHook() {
+  const F = G.fight;
+  if (!F) return;
+  const name = F.sp.name;
+  spawnSplash(F.fishPos.x, F.fishPos.y, 10, 1.1);
+  WORLD.fishes = WORLD.fishes.filter(x => x !== F.f);
+  UI.fight.classList.remove("on");
+  G.fight = null;
+  G.mode = "idle";
+  toast("钩条被拉直了 —— " + name + "跑了。小钩扛不住这么大的鱼。", "bad", 3200);
   Sound.fail();
   syncPrompt();
 }
@@ -2478,13 +3063,13 @@ function landFish() {
   const isRecord = !S.best[sp.id] || weight > S.best[sp.id];
 
   WORLD.fishes = WORLD.fishes.filter(x => x !== F.f);
-  WORLD.fishes.forEach(f => { if (f.state === "approach" || f.state === "nibble") f.state = "flee"; });
 
   UI.fight.classList.remove("on");
   G.fight = null;
   G.mode = "land";
 
   S.totalCatch++;
+  S.xp += sp.xp;
   if (!S.book[sp.id]) S.book[sp.id] = { n: 0, best: 0 };
   S.book[sp.id].n++;
   if (isRecord) {
@@ -2492,31 +3077,49 @@ function landFish() {
     S.book[sp.id].best = weight;
   }
 
-  G.lastCatch = { sp, weight, lenCm: Math.round(F.lenCm), value, isRecord };
+  const c = {
+    sp, weight, lenCm: Math.round(F.lenCm), value, isRecord,
+    spotId: S.spot, timeMin: Math.floor(S.time), done: false
+  };
+  G.lastCatch = c;
+  S.pendingCatch = {
+    id: sp.id, w: weight, len: c.lenCm, val: value, rec: isRecord,
+    spot: S.spot, t: c.timeMin
+  };
   Sound.coin();
-  showCatchCard(G.lastCatch);
+  showCatchCard(c);
   saveGame();
   syncHUD();
 }
 
-function sellCatch() {
+const keeperFull = () => S.keeper.length >= KEEPER_CAP;
+const keeperValue = () => S.keeper.reduce((a, k) => a + k.val, 0);
+
+/* 唯一结算入口：卖 / 入护 / 放生，各只能执行一次 */
+function resolveCatch(action) {
   const c = G.lastCatch;
-  if (!c) return;
-  S.money += c.value;
-  S.xp += c.sp.xp;
-  toast("卖出 " + c.sp.name + "，收入 ₽" + c.value + "。", "gold", 2200);
+  if (!c || c.done) return;
+  if (action === "keep" && keeperFull()) { toast("鱼护满了 —— 先卖几条，或者放生。", "bad", 2400); return; }
+  c.done = true;
+
+  if (action === "sell") {
+    S.money += c.value;
+    toast("卖出 " + c.sp.name + "，收入 ₽" + c.value + "。", "gold", 2200);
+  } else if (action === "keep") {
+    S.keeper.push({ id: c.sp.id, w: c.weight, len: c.lenCm, val: c.value });
+    toast("收入鱼护 " + S.keeper.length + "/" + KEEPER_CAP + "，可以攒着一起卖。", "", 2200);
+  } else if (action === "release") {
+    const xp = Math.round(c.sp.xp * 0.7);
+    S.xp += xp;
+    toast("放生。手感记住了，额外熟练度 +" + xp + "。", "good", 2200);
+  }
   finishCatch();
 }
-function releaseCatch() {
-  const c = G.lastCatch;
-  if (!c) return;
-  S.xp += Math.round(c.sp.xp * 1.7);
-  toast("放生。手感记住了，熟练度 +" + Math.round(c.sp.xp * 1.7) + "。", "good", 2200);
-  finishCatch();
-}
+
 function finishCatch() {
   G.lastCatch = null;
-  closeModal();
+  S.pendingCatch = null;
+  UI.modal.classList.remove("on");
   G.mode = "idle";
   saveGame();
   syncHUD();
@@ -2543,31 +3146,10 @@ function spawnAmbient() {
 }
 
 function updateFishes(dt) {
-  const b = G.bob;
   const top = VIEW.farBank + 28, bottom = waterBottom(), left = 16, right = W - 16;
   for (let i = WORLD.fishes.length - 1; i >= 0; i--) {
     const f = WORLD.fishes[i];
     if (f.state === "hooked") continue;
-
-    if (f.state === "approach" && b) {
-      const dx = b.x - f.pos.x, dy = b.y - f.pos.y, d = Math.hypot(dx, dy) || 1;
-      f.angle = Math.atan2(dy, dx);
-      f.pos.x += dx / d * f.speed * dt;
-      f.pos.y += dy / d * f.speed * dt;
-      if (Math.random() < dt * 2.4) spawnRipple(f.pos.x, f.pos.y, 9, { ttl: 0.9, a: 0.13, w: 1 });
-      if (d < 19) beginNibble(f);
-      continue;
-    }
-
-    if (f.state === "approach" && !b) f.state = "wander";
-
-    if (f.state === "nibble" && b) {
-      const ang = WORLD.t * 0.8 + f.seed;
-      f.pos.x = lerp(f.pos.x, b.x + Math.cos(ang) * 16, Math.min(1, dt * 4));
-      f.pos.y = lerp(f.pos.y, b.y + Math.sin(ang) * 12, Math.min(1, dt * 4));
-      f.angle = ang + Math.PI / 2;
-      continue;
-    }
 
     if (f.state === "flee") {
       f.fleeT += dt;
@@ -2636,7 +3218,7 @@ function updateTime(dt) {
    ============================================================ */
 function update(dt) {
   if (!G.started || G.paused) return;
-  if (UI.modal.classList.contains("on")) return;
+  if (UI.modal.classList.contains("on") || G.tutOpen) return;
   updateTime(dt);
   updateFishes(dt);
 
@@ -2666,15 +3248,48 @@ let lastLevel = 1;
 let hudCache = {};
 
 function biteRating() {
-  const hour = (S.time / 60) % 24;
-  const inSpot = FISH.filter(f => (f.spots[S.spot] || 0) > 0);
-  if (!inSpot.length) return "冷淡";
-  const active = inSpot.filter(f => isActiveHour(f, hour)).length;
-  const t = (active / inSpot.length) * 0.58 + bestAppeal() * 0.42;
-  if (t > 0.74) return "很好";
-  if (t > 0.52) return "不错";
-  if (t > 0.32) return "一般";
+  const cx = (G.bob && G.bob.ctx) || ctxAt(W * 0.5, (VIEW.farBank + VIEW.shoreY) * 0.55);
+  const lam = biteRate(cx);
+  if (lam <= 0) return "无口";
+  if (lam > 0.155) return "很好";
+  if (lam > 0.1) return "不错";
+  if (lam > 0.055) return "一般";
   return "冷淡";
+}
+
+function depthLimits() {
+  return { min: 0.2, max: Math.round((spotMaxDepth() - 0.05) * 10) / 10 };
+}
+
+function setBaitDepth(v) {
+  const lim = depthLimits();
+  const nv = Math.round(clamp(v, lim.min, lim.max) * 10) / 10;
+  if (Math.abs(nv - S.baitDepth) < 0.001) return;
+  S.baitDepth = nv;
+  saveGame();
+  refreshWaitCtx();
+}
+
+function syncDepthUI() {
+  if (!UI.bd) return;
+  const aiming = G.mode === "aim";
+  const b = G.bob;
+  const px = aiming ? WORLD.aim.point.x : (b ? b.x : null);
+  const py = aiming ? WORLD.aim.point.y : (b ? b.y : null);
+  UI.bd.textContent = S.baitDepth.toFixed(1);
+  if (px === null) {
+    UI.wd.textContent = spotMinDepth().toFixed(1) + "–" + spotMaxDepth().toFixed(1) + " m";
+    UI.band.textContent = "";
+    UI.band.className = "dband";
+  } else {
+    const d = depthAt(px, py);
+    const z = Math.min(S.baitDepth, Math.max(0.2, d - 0.06));
+    UI.wd.textContent = d.toFixed(1) + " m";
+    const bottom = S.baitDepth >= d - 0.1;
+    UI.band.textContent = depthBand(clamp(z / Math.max(0.3, d), 0, 1)) + (bottom ? " · 触底" : "");
+    UI.band.className = "dband" + (bottom ? " warn" : "");
+  }
+  UI.depthBox.classList.toggle("off", G.mode === "fight" || !G.started);
 }
 
 function renderTackle() {
@@ -2696,7 +3311,7 @@ function syncHUD() {
   UI.clock.textContent = hhmm(S.time);
   UI.day.textContent = "第 " + S.day + " 天";
   UI.weather.textContent = (WEATHER[S.weather] || WEATHER.clear).name;
-  UI.bite.textContent = "鱼口 " + biteRating();
+  UI.bite.textContent = "鱼口" + (G.bob ? " " : "≈") + biteRating();
   UI.speed.textContent = "时间 ×" + G.timeScale;
 
   if (lv > lastLevel) {
@@ -2705,17 +3320,26 @@ function syncHUD() {
   } else if (lv < lastLevel) lastLevel = lv;
 
   renderTackle();
+  UI.keeperBtn.textContent = "鱼护 " + S.keeper.length + "/" + KEEPER_CAP;
+  syncDepthUI();
   syncPrompt();
 }
 
 function syncPrompt() {
   let txt = "";
   if (G.mode === "idle") txt = "点击水面抛竿 · 按住拖动调整落点";
-  else if (G.mode === "aim") txt = "松开抛向 <b>" + WORLD.aim.dist.toFixed(1) + " m</b> · ESC 取消";
-  else if (G.mode === "wait") {
+  else if (G.mode === "aim") {
+    const d = depthAt(WORLD.aim.point.x, WORLD.aim.point.y);
+    txt = "松开抛向 <b>" + WORLD.aim.dist.toFixed(1) + " m</b> · 水深 <b>" + d.toFixed(1) + " m</b> · ESC 取消";
+  } else if (G.mode === "wait") {
+    const b = G.bob;
+    const info = b
+      ? "水深 " + b.ctx.depth.toFixed(1) + " m · 饵深 " + S.baitDepth.toFixed(1) + " m" + (b.ctx.bottom ? "（触底）" : "")
+      : "";
     if (G.bite && G.bite.phase === "take") txt = "<b>刺鱼！</b> 点击水面 / 空格";
     else if (G.bite) txt = "有鱼在试探，沉住气……";
-    else txt = "盯住浮漂，等一个黑漂";
+    else if (G.wait && G.wait.lam <= 0) txt = info + " · <b>这个水层没有鱼讯</b>";
+    else txt = info + " · 盯住浮漂";
   } else if (G.mode === "fight") txt = "";
 
   UI.prompt.innerHTML = txt;
@@ -2732,11 +3356,14 @@ function openModal(title, kicker, html, cls) {
   UI.modal.classList.add("on");
   UI.modalBody.scrollTop = 0;
   const box = UI.modal.querySelector(".modal");
-  if (box) box.classList.toggle("narrow", cls === "narrow");
+  if (box) {
+    box.classList.toggle("narrow", cls === "narrow");
+    box.classList.toggle("locked", !!G.lastCatch);
+  }
   if (G.mode === "aim") { G.mode = "idle"; WORLD.aim.active = false; }
 }
 function closeModal() {
-  if (G.lastCatch) { sellCatch(); return; }
+  if (G.lastCatch) { toast("先决定这条鱼的去向。", "", 1600); return; }
   UI.modal.classList.remove("on");
   syncPrompt();
 }
@@ -2746,6 +3373,7 @@ function openPanel(name) {
   if (name === "shop") buildShop();
   else if (name === "map") buildMap();
   else if (name === "book") buildBook();
+  else if (name === "keeper") buildKeeper();
   else if (name === "help") buildHelp();
 }
 
@@ -2777,7 +3405,7 @@ function buildShop() {
   const lineCards = LINES.map(l => gearCard(l, "line",
     "<span>张力上限 <b>×" + l.max + "</b></span>")).join("");
   const hookCards = HOOKS.map(h => gearCard(h, "hook",
-    "<span>咬口窗口 <b>" + h.window + " s</b></span><span>偏口 <b>" + (h.size > 1 ? "大鱼" : "小鱼") + "</b></span>")).join("");
+    "<span>适用 ≤<b>" + h.cap + " kg</b></span><span>刺鱼窗口 <b>" + h.window + " s</b></span>")).join("");
   const baitCards = BAITS.map(b => {
     const cur = S.bait === b.id;
     const n = S.baits[b.id] || 0;
@@ -2801,31 +3429,59 @@ function buildShop() {
 }
 
 /* ============================================================
-   24. 地图
+   24. 鱼护
+   ============================================================ */
+function buildKeeper() {
+  const total = keeperValue();
+  const rows = S.keeper.map((k, i) => {
+    const sp = fishById(k.id) || FISH[0];
+    return '<div class="krow"><div class="ki"><div class="kn">' + sp.name + "</div>" +
+      '<div class="km">' + k.w.toFixed(2) + " kg · " + k.len + " cm</div></div>" +
+      '<div class="kv">₽' + k.val + "</div>" +
+      '<button class="btn ghost" data-act="sellkeep" data-i="' + i + '">卖</button></div>';
+  }).join("");
+
+  openModal("鱼护", "САДОК · 收获",
+    '<p class="note">鱼护一共 <b>' + KEEPER_CAP + "</b> 格，现在装了 <b>" + S.keeper.length +
+    "</b> 条。鱼不会坏，攒满一趟再卖更省事；但装满后就只能当场卖出或放生。</p>" +
+    (S.keeper.length ? '<div class="keeper">' + rows + "</div>"
+      : '<div class="kempty">鱼护是空的。上鱼时选「收入鱼护」就会存在这里。</div>') +
+    '<div class="kfoot"><div class="kt">合计 <b>₽' + total + "</b></div>" +
+    '<button class="btn" data-act="sellall"' + (S.keeper.length ? "" : " disabled") + ">全部卖出</button></div>");
+}
+
+/* ============================================================
+   24b. 地图
    ============================================================ */
 function buildMap() {
   const cards = SPOTS.map(sp => {
     const un = S.unlocked.indexOf(sp.id) >= 0;
     const cur = S.spot === sp.id;
     return '<div class="spot ' + (cur ? "cur" : "") + " " + (un ? "" : "lock") + '" data-act="spot" data-id="' + sp.id + '">' +
-      '<div class="sn">' + sp.name + '</div>' +
+      '<div class="sn">' + sp.name + ' <span class="tag" style="vertical-align:middle">' + sp.tag + "</span></div>" +
       '<div class="st">' + sp.desc + "</div>" +
-      '<div class="sm"><span>水深 ' + sp.depth.toFixed(1) + " m</span>" +
+      '<div class="sm"><span>水深 ' + spotMinDepth(sp).toFixed(1) + "–" + spotMaxDepth(sp).toFixed(1) + " m</span>" +
       '<span class="fee">' + (un ? (cur ? "当前钓点" : "前往 →") : "解锁 ₽" + sp.unlock) + "</span></div></div>";
   }).join("");
   openModal("湖域图", "КАРТА · 钓点", 
-    '<p class="note">同一片湖，不同的水深与结构养着不同的鱼。鱼口随时段和天气变化 —— 换个点，往往比换饵更有效。</p>' +
+    '<p class="note">同一片湖，不同的水深与结构养着不同的鱼。抛竿前看清落点水深，再把饵沉到鱼待的水层 —— 这比换贵饵更管用。</p>' +
     '<div class="spotgrid">' + cards + "</div>");
+}
+
+function applySpotVisuals() {
+  const lim = depthLimits();
+  S.baitDepth = clamp(Number(S.baitDepth) || 1.2, lim.min, lim.max);
+  WORLD.fishes = [];
+  for (let i = 0; i < 8; i++) spawnAmbient();
 }
 
 function changeSpot(id) {
   if (S.spot === id) { closeModal(); return; }
   S.spot = id;
-  clearBob(); G.bite = null; G.cast = null; G.visitor = null; G.wait = null;
+  clearBob(); G.bite = null; G.cast = null; G.wait = null;
   if (G.fight) { G.fight = null; UI.fight.classList.remove("on"); }
   G.mode = "idle";
-  WORLD.fishes = [];
-  for (let i = 0; i < 8; i++) spawnAmbient();
+  applySpotVisuals();
   saveGame(); syncHUD(); closeModal();
   toast("来到 " + spot().name + "。", "", 1700);
 }
@@ -2833,6 +3489,15 @@ function changeSpot(id) {
 /* ============================================================
    25. 图鉴
    ============================================================ */
+function bestBaitName(f) {
+  let best = null, v = -1;
+  for (const b of BAITS) {
+    const x = f.baits[b.id] || 0;
+    if (x > v) { v = x; best = b; }
+  }
+  return best ? best.name : "—";
+}
+
 function buildBook() {
   const got = FISH.filter(f => S.book[f.id]).length;
   const cards = FISH.map(f => {
@@ -2842,12 +3507,271 @@ function buildBook() {
       (rec ? '<span class="rec">纪录</span>' : "") +
       '<div class="fn">' + (b ? f.name : "？？？") + '<span class="tag">' + (b ? b.n + " 条" : "未记录") + "</span></div>" +
       '<div class="fl">' + (b ? f.latin : "&nbsp;") + "</div>" +
+      '<div class="fs"><span>水层 <b>' + (b ? f.layerName : "—") + "</b></span><span>₽" + f.price + "/kg</span></div>" +
       '<div class="fs"><span>最大 <b>' + (b ? S.best[f.id].toFixed(2) + " kg" : "—") + "</b></span>" +
-      "<span>₽" + f.price + "/kg</span></div></div>";
+      "<span>偏好 <b>" + (b ? bestBaitName(f) : "—") + "</b></span></div></div>";
   }).join("");
   openModal("鱼类图鉴", "СПРАВОЧНИК · 渔获", 
-    '<p class="note">已记录 <b style="color:#e2c46a">' + got + " / " + FISH.length + "</b> 种 · 累计上岸 " + S.totalCatch + " 条。鱼的体型在种群里有上限，遇到接近上限的个体，图鉴会打上「纪录」。</p>" +
+    '<p class="note">已记录 <b style="color:#e2c46a">' + got + " / " + FISH.length + "</b> 种 · 累计上岸 " + S.totalCatch +
+    " 条。同一片水域里，鱼各占一层水 —— 图鉴里记着它们待的水层和最认的饵。体型有上限，接近上限的个体会打上「纪录」。</p>" +
     '<div class="bookgrid">' + cards + "</div>");
+}
+
+/* ============================================================
+   25.5 新手引导（游戏内的图文说明）
+   ============================================================ */
+const TUT_FONT = 'font-family="system-ui,-apple-system,Segoe UI,sans-serif"';
+
+/* 一条鱼的简笔符号 */
+function tutFish(x, y, c, s, rot) {
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + (rot || 0) + ') scale(' + (s || 1) + ')">' +
+    '<ellipse rx="12" ry="6" fill="' + c + '"/>' +
+    '<path d="M-11 0 -20 -6 -17 0 -20 6Z" fill="' + c + '"/>' +
+    '<circle cx="6.4" cy="-1.6" r="1.2" fill="#08120f"/></g>';
+}
+
+/* 图一：湖的剖面 —— 三种鱼各占一层 */
+const TUT_ART_1 =
+  '<svg viewBox="0 0 640 176" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+  '<defs><linearGradient id="tga1" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0" stop-color="#31765f"/><stop offset=".52" stop-color="#1b4739"/>' +
+  '<stop offset="1" stop-color="#0c241e"/></linearGradient></defs>' +
+  '<rect width="640" height="176" fill="none"/>' +
+  /* 天空 */
+  '<rect x="88" width="552" height="26" fill="#0d1d18"/>' +
+  '' +
+  /* 水体 */
+  '<rect x="88" y="26" width="552" height="150" fill="url(#tga1)"/>' +
+  '<path d="M88 26H640" stroke="#82d4b5" stroke-width="1.8" opacity=".7"/>' +
+  /* 三层水位的参考线 */
+  '<g stroke="#8fc7ae" stroke-width="1" stroke-dasharray="3 8" opacity=".38">' +
+  '<path d="M88 62H640"/><path d="M88 108H640"/><path d="M88 152H640"/></g>' +
+  /* 湖底 */
+  '<path d="M88 48 L176 74 L262 97 L338 113 L400 150 L452 159 L522 145 L640 138 L640 176 L88 176Z" fill="#143027"/>' +
+  '<path d="M88 48 L176 74 L262 97 L338 113 L400 150 L452 159 L522 145 L640 138" fill="none" stroke="#4e8a72" stroke-width="1.6"/>' +
+  /* 水层标尺 */
+  '<rect width="88" height="176" fill="#0c1a15"/>' +
+  '<path d="M88 0V176" stroke="rgba(255,255,255,.08)"/>' +
+  '<g ' + TUT_FONT + ' font-size="11.5" fill="#e4efe6">' +
+  '<text x="14" y="60">上层</text><text x="14" y="106">中层</text><text x="14" y="152">底层</text></g>' +
+  '<g ' + TUT_FONT + ' font-size="9" fill="#8aa896">' +
+  '<text x="14" y="75">0–1.5 m</text><text x="14" y="121">1.5–3.5 m</text><text x="14" y="167">3.5 m+</text></g>' +
+  /* 鱼 */
+  tutFish(152, 46, "#e8efe2", 0.95) +
+  '<text x="176" y="50" ' + TUT_FONT + ' font-size="10" fill="#c2d4c6">鲦鱼</text>' +
+  tutFish(268, 86, "#f0cf7c", 1.05) +
+  '<text x="294" y="90" ' + TUT_FONT + ' font-size="10" fill="#c2d4c6">鳊鱼</text>' +
+  tutFish(514, 124, "#cbd48a", 1.2) +
+  '<text x="542" y="128" ' + TUT_FONT + ' font-size="10" fill="#c2d4c6">鲤鱼</text>' +
+  tutFish(400, 136, "#9aa87e", 1.3) +
+  '<text x="428" y="140" ' + TUT_FONT + ' font-size="10" fill="#c2d4c6">鲶鱼</text>' +
+  '<text x="410" y="172" ' + TUT_FONT + ' font-size="10" fill="#7ba28c">深坑</text>' +
+  '<text x="96" y="18" ' + TUT_FONT + ' font-size="10" fill="#7ba28c">岸</text>' +
+  '</svg>';
+
+/* 图二：浮漂三态 —— 点动、闷漂、刺鱼 */
+function tutFloat(x, y, rot, op) {
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + (rot || 0) + ')" opacity="' + (op || 1) + '">' +
+    '<path d="M0 0v-14" stroke="#efe9d6" stroke-width="1.8"/>' +
+    '<rect x="-4.5" y="0" width="9" height="44" rx="4.5" fill="#efe9d6"/>' +
+    '<rect x="-4.5" y="0" width="9" height="15" rx="4.5" fill="#e0563e"/>' +
+    '<rect x="-4.5" y="10" width="9" height="5" fill="#e0563e"/></g>';
+}
+
+const TUT_ART_2 =
+  '<svg viewBox="0 0 640 116" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+  '<defs><linearGradient id="tga2" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0" stop-color="#25604e"/><stop offset="1" stop-color="#0b211b"/></linearGradient></defs>' +
+  '<rect width="640" height="30" fill="none"/>' +
+  '<rect y="30" width="640" height="86" fill="url(#tga2)"/>' +
+  '<path d="M0 30H640" stroke="#82d4b5" stroke-width="1.6" opacity=".7"/>' +
+  /* ① 点动：只轻轻一点 */
+  '<g transform="translate(120 30)">' +
+  '<ellipse rx="16" ry="3.4" fill="none" stroke="#8fd8bb" opacity=".6"/>' +
+  '<ellipse rx="29" ry="5" fill="none" stroke="#8fd8bb" opacity=".25"/></g>' +
+  tutFloat(120, 10, 0, 1) +
+  /* ② 闷漂：整支沉下去 */
+  '<g transform="translate(320 30)">' +
+  '<ellipse rx="19" ry="4" fill="none" stroke="#8fd8bb" opacity=".75"/>' +
+  '<ellipse rx="33" ry="6" fill="none" stroke="#8fd8bb" opacity=".35"/></g>' +
+  tutFloat(320, 34, 0, 0.5) +
+  '<g fill="none" stroke="#8fd8bb" opacity=".55">' +
+  '<circle cx="306" cy="76" r="2"/><circle cx="332" cy="68" r="1.6"/><circle cx="314" cy="58" r="1.3"/></g>' +
+  /* ③ 刺鱼：浮漂被拉出水面 */
+  '<ellipse cx="524" cy="30" rx="20" ry="5" fill="none" stroke="#cdeee0" opacity=".85"/>' +
+  '<ellipse cx="524" cy="30" rx="33" ry="8" fill="none" stroke="#cdeee0" opacity=".35"/>' +
+  '<g fill="#cdeee0" opacity=".8"><circle cx="506" cy="18" r="2.1"/><circle cx="522" cy="11" r="1.7"/><circle cx="538" cy="17" r="2.3"/></g>' +
+  tutFloat(524, 4, -26, 1) +
+  '<path d="M530 -6 Q 570 -12 618 -16" fill="none" stroke="#dbe7d8" stroke-width="1.5" opacity=".9"/>' +
+  /* 底部两行说明 */
+  '<text x="120" y="98" text-anchor="middle" ' + TUT_FONT + ' font-size="11.5" fill="#e9f2e9">① 试探</text>' +
+  '<text x="120" y="112" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#a8bfae">轻轻点动 · 别动</text>' +
+  '<text x="320" y="98" text-anchor="middle" ' + TUT_FONT + ' font-size="11.5" fill="#e9f2e9">② 闷漂</text>' +
+  '<text x="320" y="112" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#f0cf7c">整支沉下去</text>' +
+  '<text x="524" y="98" text-anchor="middle" ' + TUT_FONT + ' font-size="11.5" fill="#f4ecd8">③ 刺鱼</text>' +
+  '<text x="524" y="112" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#a8bfae">1 秒内 · 空格</text>' +
+  /* 进度箭头 */
+  '<g stroke="#5f9c86" stroke-width="1.6" fill="none" opacity=".9" stroke-linecap="round">' +
+  '<path d="M214 22h16"/><path d="M225 17l5 5-5 5"/>' +
+  '<path d="M414 22h16"/><path d="M425 17l5 5-5 5"/></g>' +
+  '</svg>';
+
+/* 图三：张力条 */
+const TUT_ART_3 =
+  '<svg viewBox="0 0 640 106" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+  '<defs>' +
+  '<linearGradient id="tga3" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="616" y2="0">' +
+  '<stop offset="0" stop-color="#6fae74"/><stop offset=".46" stop-color="#c9cc5f"/>' +
+  '<stop offset=".72" stop-color="#e2a13c"/><stop offset=".88" stop-color="#d4503a"/></linearGradient>' +
+  '<pattern id="tga3h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+  '<path d="M0 0v7" stroke="rgba(255,255,255,.12)" stroke-width="2"/></pattern></defs>' +
+  '<rect width="640" height="106" fill="none"/>' +
+  '<rect x="24" y="40" width="592" height="16" rx="8" fill="rgba(255,255,255,.08)"/>' +
+  '<rect x="24" y="40" width="367" height="16" rx="8" fill="url(#tga3)"/>' +
+  '<rect x="486" y="40" width="130" height="16" fill="rgba(212,80,58,.32)"/>' +
+  '<rect x="486" y="40" width="130" height="16" fill="url(#tga3h)"/>' +
+  '<path d="M486 34v28" stroke="#ffffff" stroke-width="2" opacity=".5"/>' +
+  '<path d="M391 40 383 29 399 29Z" fill="#f0e6cd"/>' +
+  '<text x="24" y="20" ' + TUT_FONT + ' font-size="11.5" fill="#a8bfae">张力</text>' +
+  '<text x="391" y="20" text-anchor="middle" ' + TUT_FONT + ' font-size="10.5" fill="#f4ecd8">这里最舒服</text>' +
+  '<text x="24" y="76" ' + TUT_FONT + ' font-size="10.5" fill="#a8bfae">松手 / 泄力</text>' +
+  '<text x="616" y="76" text-anchor="end" ' + TUT_FONT + ' font-size="10.5" fill="#f0a08c">红区：硬拉 0.3 秒断线</text>' +
+  '<text x="320" y="98" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#86a394">' +
+  '冲刺前会先炸一朵水花 · 线一直松着超过 5 秒会脱钩</text>' +
+  '</svg>';
+
+/* 图四：三种去向 */
+const TUT_ART_4 =
+  '<svg viewBox="0 0 640 108" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
+  '<rect width="640" height="108" fill="none"/>' +
+  '<g fill="#14261f" stroke="rgba(255,255,255,.1)">' +
+  '<rect x="16" y="10" width="192" height="88" rx="12"/>' +
+  '<rect x="224" y="10" width="192" height="88" rx="12"/>' +
+  '<rect x="432" y="10" width="192" height="88" rx="12"/></g>' +
+  '<circle cx="112" cy="40" r="18" fill="rgba(226,196,106,.1)"/>' +
+  '<text x="112" y="49" text-anchor="middle" ' + TUT_FONT + ' font-size="25" fill="#e2c46a">₽</text>' +
+  '<text x="112" y="76" text-anchor="middle" ' + TUT_FONT + ' font-size="12.5" fill="#f0e8d6">卖出</text>' +
+  '<text x="112" y="91" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#8aa896">立刻拿钱</text>' +
+  '<circle cx="320" cy="40" r="18" fill="rgba(226,196,106,.1)"/>' +
+  '<g transform="translate(320 38) scale(1.12)" fill="none" stroke="#e2c46a" stroke-width="1.7" stroke-linejoin="round">' +
+  '<path d="M-13 -6H13L9 9H-9Z"/><path d="M-16 -6H16"/>' +
+  '<path d="M-4.5 -6V9M4.5 -6V9"/></g>' +
+  '<text x="320" y="76" text-anchor="middle" ' + TUT_FONT + ' font-size="12.5" fill="#f0e8d6">收入鱼护</text>' +
+  '<text x="320" y="91" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#8aa896">最多 10 条 · 不会坏</text>' +
+  '<circle cx="528" cy="40" r="18" fill="rgba(143,196,201,.1)"/>' +
+  tutFish(524, 43, "#8fc4a8", 1.15) +
+  '<path d="M536 34 546 22M546 22h-8M546 22v8" fill="none" stroke="#8fc4c9" stroke-width="1.8" stroke-linecap="round"/>' +
+  '<text x="528" y="76" text-anchor="middle" ' + TUT_FONT + ' font-size="12.5" fill="#f0e8d6">放生</text>' +
+  '<text x="528" y="91" text-anchor="middle" ' + TUT_FONT + ' font-size="10" fill="#8aa896">熟练度 +70%</text>' +
+  '</svg>';
+
+const TUT_PAGES = [
+  {
+    k: "ПЕРВЫЙ РАЗ · 三个决策",
+    h: "先搞清楚：鱼为什么不来咬",
+    art: TUT_ART_1,
+    body:
+      '<p style="margin:0">你站在北境湖的岸边。整局游戏只在回答一个问题：<b>鱼在哪一层水、认哪一口饵。</b></p>' +
+      '<div class="row"><i>1</i><span><b>钓点</b> —— 浅滩、桥墩、深坑，水深和鱼种都不一样。按 <span class="k">M</span> 打开地图换。</span></div>' +
+      '<div class="row"><i>2</i><span><b>饵料</b> —— 不对路的饵是<b>真没口</b>，不是概率变低。按 <span class="k">B</span> 在商店里换。</span></div>' +
+      '<div class="row"><i>3</i><span><b>水层</b> —— 左下角「饵深」决定钩饵沉到几米。鲫鱼、鲤鱼贴底，鲦鱼、白鲢在中上层。</span></div>' +
+      '<p style="margin:10px 0 0;color:#7f9689">三样错一样，浮漂一天都不会动；三样都对，鱼会自己找上来。</p>'
+  },
+  {
+    k: "ЗАБРОС · 抛竿与刺鱼",
+    h: "一竿：抛、等、刺",
+    art: TUT_ART_2,
+    body:
+      '<div class="row"><i>抛</i><span>按住水面拖动，松手抛出。瞄准圈上标着落点水深，超过竿长的落点会自动截断。</span></div>' +
+      '<div class="row"><i>等</i><span>小鱼试探时浮漂只轻轻点动 —— <b>这时候别动</b>，抢了就是惊鱼。</span></div>' +
+      '<div class="row"><i>刺</i><span>浮漂<b>整支沉进水里</b>的一秒内，点水面或按 <span class="k">空格</span>。早了惊鱼，晚了吐钩。</span></div>' +
+      '<p style="margin:10px 0 0;color:#7f9689">空竿会耗掉一个饵。半小时没口，就该换饵或换水层了 —— 提示条会告诉你鱼在哪一层。</p>'
+  },
+  {
+    k: "ВЫВАЖИВАНИЕ · 搏鱼",
+    h: "上鱼之后：张力就是一切",
+    art: TUT_ART_3,
+    body:
+      '<p style="margin:0">上鱼之后是一场拉锯：按住左键（或 <span class="k">空格</span>）收线，张力会往上爬。</p>' +
+      '<div class="row"><i>松</i><span>张力进红区就松手。张力掉下来，但鱼会往外跑，鱼线越放越长。</span></div>' +
+      '<div class="row"><i>⇧</i><span>按住 <span class="k">Shift</span> / 右键主动泄力，救急用。</span></div>' +
+      '<div class="row"><i>!</i><span>鱼冲刺前会先炸开一朵水花 —— 那是给你的 0.6 秒。</span></div>' +
+      '<p style="margin:10px 0 0;color:#7f9689">鱼力掉光就是翻盘点，力竭的鱼几乎拉不动线。<br>线一直松着超过 5 秒，钩会滑出来；线被拉尽也会脱钩。</p>'
+  },
+  {
+    k: "УЛОВ · 结算与成长",
+    h: "鱼上岸了：卖、护、放",
+    art: TUT_ART_4,
+    body:
+      '<div class="row"><i>卖</i><span><b>卖出</b> —— 立刻拿钱，最直接的循环。</span></div>' +
+      '<div class="row"><i>护</i><span><b>收入鱼护</b>（<span class="k">K</span>）—— 最多 10 条，不会坏，可以攒着一次卖。</span></div>' +
+      '<div class="row"><i>放</i><span><b>放生</b> —— 经验照给，额外 +70% 熟练度，冲等级更划算。</span></div>' +
+      '<p style="margin:10px 0 0">钱买三样东西：<b>竿</b>（抛得更远、收得更快）、<b>线</b>（硬拽更大的鱼）、<b>钩</b>（更宽的刺鱼窗口 —— 小钩遇到大鱼会被拉直）。<br>升级解锁新钓点；图鉴（<span class="k">N</span>）记着每种鱼的水层和最认的饵。</p>' +
+      '<p style="margin:10px 0 0;color:#7f9689">随时按 <span class="k">H</span> 翻这本手册。进度自动存在本机浏览器里。</p>'
+  }
+];
+
+let tutPage = 0;
+
+function renderTutPage() {
+  const p = TUT_PAGES[tutPage];
+  UI.tutK.textContent = p.k;
+  UI.tutH.textContent = p.h;
+  UI.tutArt.innerHTML = p.art;
+  UI.tutBody.innerHTML = p.body;
+  UI.tutDots.innerHTML = TUT_PAGES.map((_, i) => '<i class="' + (i === tutPage ? "on" : "") + '"></i>').join("");
+  UI.tutPrev.style.visibility = tutPage === 0 ? "hidden" : "visible";
+  UI.tutNext.textContent = tutPage === TUT_PAGES.length - 1
+    ? (G.started ? "继续垂钓" : "开始垂钓") : "下一步";
+  UI.tutCard.scrollTop = 0;
+  if (UI.tutCard.animate && tutPage > 0) {
+    UI.tutCard.animate(
+      [{ opacity: .4, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
+      { duration: 190, easing: "ease-out" }
+    );
+  }
+}
+
+function tutStep(d) {
+  const n = tutPage + d;
+  if (n < 0) return;
+  if (n >= TUT_PAGES.length) {
+    /* 从封面进来的引导，最后一步顺手开局；游戏中打开的只关闭 */
+    const fromCover = !G.started;
+    hideTutorial();
+    if (fromCover) startGame();
+    return;
+  }
+  tutPage = n;
+  renderTutPage();
+}
+
+function showTutorial() {
+  if (G.mode === "fight") { toast("先把这条鱼收上来。", "", 1600); return; }
+  if (UI.modal.classList.contains("on")) closeModal();
+  tutPage = 0;
+  renderTutPage();
+  UI.tut.classList.add("on");
+  G.tutOpen = true;
+  G.input.reel = false;
+  G.input.give = false;
+}
+
+function hideTutorial() {
+  const first = !S.tutSeen && G.started;
+  UI.tut.classList.remove("on");
+  G.tutOpen = false;
+  loop.last = performance.now();
+  if (!S.tutSeen) { S.tutSeen = true; saveGame(); }
+  if (first) firstTips();
+}
+
+function bindTutorial() {
+  UI.tutPrev.addEventListener("click", () => tutStep(-1));
+  UI.tutNext.addEventListener("click", () => tutStep(1));
+  $("tut-x").addEventListener("click", hideTutorial);
+  /* 点卡片外面 = 关掉 */
+  UI.tut.addEventListener("pointerdown", e => { if (e.target === UI.tut) hideTutorial(); });
 }
 
 /* ============================================================
@@ -2855,28 +3779,52 @@ function buildBook() {
    ============================================================ */
 function buildHelp() {
   openModal("垂钓手册", "КАК ИГРАТЬ · 规则", 
-    '<div class="sec"><h3>基本流程</h3><p class="note">' +
-    "① 点击水面抛竿，落点决定距离（超过竿长会自动截断）。<br>" +
-    "② 等浮漂出现动作。小鱼试探时浮漂只是轻轻点动，<b style=\"color:#e2c46a\">别急着刺</b>。<br>" +
-    "③ 浮漂完全沉入水中的瞬间，点击水面或按空格刺鱼。早了会惊鱼，晚了鱼会吐钩。<br>" +
-    "④ 中鱼后按住左键收线，张力进红区就松手；鱼冲刺时按 Shift 或右键泄力。<br>" +
-    "⑤ 鱼力耗尽后可以放心硬拉。线长超过极限会脱钩，张力爆表会断线。" +
+    '<div class="sec"><h3>新手引导</h3><p class="note">' +
+    "四页图文，从「鱼为什么不咬钩」讲到「上鱼之后怎么办」。右上角常驻「教学」按钮，或按 <b>T</b> 随时重看。" +
+    "</p>" +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+    '<button class="btn" style="width:auto" data-act="tutorial">重看新手引导</button>' +
+    "</div></div>" +
+    '<div class="sec"><h3>一竿的流程</h3><p class="note">' +
+    "① <b>选点</b>：地图里换钓点。抛竿前，瞄准圈上直接标着落点水深，深坑会画等深线。<br>" +
+    "② <b>调深</b>：左下角「饵深」决定钩饵沉到几米。鲫鱼、鲤鱼贴底，鲦鱼、白鲢在中上层。<br>" +
+    "③ <b>抛竿</b>：按住水面拖动，松开抛出。超过竿长的落点会自动截断。<br>" +
+    "④ <b>等口</b>：小鱼试探时浮漂只轻轻点动，<b style=\"color:#e2c46a\">别急着刺</b>。<br>" +
+    "⑤ <b>刺鱼</b>：浮漂完全沉入水中的一秒内，点击水面或按空格。早了惊鱼，晚了吐钩。<br>" +
+    "⑥ <b>遛鱼</b>：按住左键收线，张力进红区就松手；鱼冲刺前会先炸开一朵水花。<br>" +
+    "⑦ <b>结算</b>：卖出、收入鱼护或放生。入护的鱼不会坏，可以攒着一起卖。" +
+    "</p></div>" +
+    '<div class="sec"><h3>三个真正的决策</h3><p class="note">' +
+    "<b>钓点</b>：浅滩、桥墩、深坑的水深场不同，鱼种池也不同。<br>" +
+    "<b>饵料</b>：不对路的饵是<b>真的没口</b>，不是概率变低。亮片首版按浮钓简化，暂不做独立的路亚收线。<br>" +
+    "<b>水层</b>：每种鱼只待在自己那一层。饵深错了，浮漂一天都不会动 —— 提示会告诉你该调到几米。" +
     "</p></div>" +
     '<div class="sec"><h3>关键机制</h3><p class="note">' +
-    "<b>张力</b>：收线会拉高张力，鱼冲刺时张力飙升。超过 100% 持续一小会儿就断线。<br>" +
-    "<b>泄力</b>：按住 Shift / 右键快速放线，张力骤降但鱼会跑远。<br>" +
-    "<b>鱼力</b>：张力越高消耗越快。力竭的鱼几乎拉不动线，这时候再收。<br>" +
-    "<b>饵料</b>：每种鱼有明确的偏好。用错饵不是完全没口，但会等很久。<br>" +
+    "<b>张力</b>：收线拉高张力，超过 100% 持续 0.3 秒断线。<br>" +
+    "<b>泄力</b>：按住 Shift / 右键放线，张力骤降但鱼会跑远；线被拉尽就脱钩。<br>" +
+    "<b>鱼力</b>：张力越高掉得越快，松线时会慢慢回力。力竭的鱼几乎拉不动线 —— 那是翻盘点。<br>" +
+    "<b>脱钩</b>：鱼线连续松着超过 5 秒，钩会从鱼嘴里滑出来。<br>" +
+    "<b>冲刺预告</b>：鱼发力前会先炸水花，给你 0.6–0.9 秒松手。<br>" +
     "<b>时段</b>：鳊鱼、鲶鱼偏夜，草鱼、白鲢偏白天，虹鳟只在晨昏靠岸。<br>" +
-    "<b>装备</b>：竿决定抛多远、收多快；线决定你能硬拽多大的鱼；钩决定刺鱼窗口。" +
+    "<b>装备</b>：竿决定能抛多远、收多快；线决定能硬拽多大的鱼；钩决定刺鱼窗口与能扛的鱼重 —— 小钩遇到大鱼会被拉直。" +
     "</p></div>" +
     '<div class="sec"><h3>操作</h3><p class="note">' +
-    "抛竿：点击 / 拖动水面 &nbsp;·&nbsp; 刺鱼：点击 / 空格 &nbsp;·&nbsp; 收线：按住左键 / 空格<br>" +
-    "泄力：Shift / 右键 &nbsp;·&nbsp; 地图 M &nbsp;·&nbsp; 商店 B &nbsp;·&nbsp; 图鉴 N &nbsp;·&nbsp; ESC 关闭" +
+    "抛竿：点击 / 拖动水面（或按住空格，松开抛出）&nbsp;·&nbsp; 刺鱼：点击 / 空格 &nbsp;·&nbsp; 收线：按住左键 / 空格<br>" +
+    "泄力：Shift / 右键 &nbsp;·&nbsp; 饵深：左下角的 −/＋ 或 <b>[</b> <b>]</b><br>" +
+    "地图 M &nbsp;·&nbsp; 商店 B &nbsp;·&nbsp; 图鉴 N &nbsp;·&nbsp; 鱼护 K &nbsp;·&nbsp; 教学 T &nbsp;·&nbsp; ESC 关闭" +
     "</p></div>" +
-    '<div class="sec"><h3>设置</h3><p class="note">进度自动保存在本机浏览器。清除浏览器数据会丢档。</p>' +
+    '<div class="sec"><h3>存档</h3><p class="note">' +
+    "进度自动保存在本机浏览器（存档位 <b>" + SAVE_KEY + "</b>），关页面、切后台、每 20 秒各落一次盘。" +
+    (STORAGE_OK ? "" : "<b style=\"color:#e8a884\">当前浏览器禁止了本地存储，刷新会丢档。</b>") +
+    "老版本的 <b>" + LEGACY_KEY + "</b> 会在首次启动时自动迁移过来，不用手动导。<br>" +
+    "当前档：<b>₽" + money0(S.money) + "</b> · Lv.<b>" + levelOf(S.xp) + "</b> · 已钓 <b>" + S.totalCatch + "</b> 条 · 图鉴 <b>" +
+    FISH.filter(f => S.book[f.id]).length + " / " + FISH.length + "</b>。<br>" +
+    "换电脑或换浏览器时，用下面的导出 / 导入交接；重置会清空本机存档，不可撤销。" +
+    "</p>" +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn" style="width:auto" data-act="sound">音效：' + (S.sound ? "开" : "关") + "</button>" +
+    '<button class="btn" style="width:auto" data-act="export">导出存档</button>' +
+    '<button class="btn ghost" style="width:auto" data-act="import">导入存档</button>' +
+    '<button class="btn ghost" style="width:auto" data-act="sound">音效：' + (S.sound ? "开" : "关") + "</button>" +
     '<button class="btn ghost" style="width:auto" data-act="reset">重置进度</button>' +
     "</div></div>");
 }
@@ -2886,8 +3834,11 @@ function buildHelp() {
    ============================================================ */
 function showCatchCard(c) {
   const sp = c.sp;
+  const full = keeperFull();
+  const spotName = (SPOTS.find(x => x.id === c.spotId) || spot()).name;
+  const tm = c.timeMin != null ? hhmm(c.timeMin) : hhmm(S.time);
   const html = '<div class="catchcard">' +
-    '<div class="cc-k">' + spot().name + " · " + hhmm(S.time) + "</div>" +
+    '<div class="cc-k">' + spotName + " · " + tm + "</div>" +
     '<div class="cc-n">' + sp.name + (c.isRecord ? ' <span class="tag gold" style="vertical-align:middle">新纪录</span>' : "") + "</div>" +
     '<div class="cc-l">' + sp.latin + "</div>" +
     '<div class="cc-w">' + c.weight.toFixed(2) + "<span>kg</span></div>" +
@@ -2897,9 +3848,13 @@ function showCatchCard(c) {
     "<span>经验 <b>+" + sp.xp + "</b></span>" +
     "</div>" +
     '<div class="cc-act">' +
-    '<button class="btn" data-act="sell">收入鱼护 · ₽' + c.value + "</button>" +
-    '<button class="btn ghost" data-act="release">放生 · 熟练度 ×1.7</button>' +
-    "</div></div>";
+    '<button class="btn" data-act="sell">卖出 ₽' + c.value + "</button>" +
+    '<button class="btn ghost" data-act="keep"' + (full ? " disabled" : "") + ">收入鱼护" + (full ? "（满）" : "") + "</button>" +
+    '<button class="btn ghost" data-act="release">放生</button>' +
+    "</div>" +
+    '<p class="cc-note' + (full ? " warn" : "") + '">' +
+    (full ? "鱼护已满（" + KEEPER_CAP + " 格），先卖几条再来。" : "经验已入账。入护可攒着一起卖；放生额外 +70% 熟练度。") +
+    "</p></div>";
   openModal("渔获", c.isRecord ? "РЕКОРД · 新纪录" : "УЛОВ · 上岸", html, "narrow");
 }
 
@@ -2918,7 +3873,7 @@ function bindInput() {
   cvs.addEventListener("contextmenu", e => e.preventDefault());
 
   cvs.addEventListener("pointerdown", e => {
-    if (!G.started || G.paused) return;
+    if (!G.started || G.paused || G.tutOpen) return;
     Sound.init(); Sound.resume();
     const p = canvasPoint(e);
     if (e.button === 2) { if (G.mode === "fight") G.input.give = true; return; }
@@ -2935,6 +3890,7 @@ function bindInput() {
     const p = canvasPoint(e);
     setAimPoint(p.x, p.y);
     syncPrompt();
+    syncDepthUI();
   });
 
   const up = e => {
@@ -2955,6 +3911,19 @@ function bindInput() {
   window.addEventListener("keydown", e => {
     if (!G.started) return;
     const k = e.key;
+    /* 引导层在最上面：任何按键都只翻页 */
+    if (G.tutOpen) {
+      if (e.repeat) return;
+      if (k === "Escape") { e.preventDefault(); hideTutorial(); }
+      else if (k === " " || k === "Spacebar" || k === "Enter" || k === "ArrowRight") { e.preventDefault(); tutStep(1); }
+      else if (k === "ArrowLeft") { e.preventDefault(); tutStep(-1); }
+      return;
+    }
+    if (UI.modal.classList.contains("on")) {
+      if (k === "Escape") { e.preventDefault(); closeModal(); }
+      return;
+    }
+    if (e.repeat) return;
     if (k === " " || k === "Spacebar") {
       e.preventDefault();
       if (G.mode === "wait") strike();
@@ -2964,15 +3933,25 @@ function bindInput() {
       if (G.mode === "fight") G.input.give = true;
     } else if (k === "Escape") {
       if (UI.modal.classList.contains("on")) closeModal();
-      else if (G.mode === "aim") { WORLD.aim.active = false; G.mode = "idle"; syncPrompt(); }
+      else if (G.mode === "aim") { WORLD.aim.active = false; G.mode = "idle"; syncPrompt(); syncDepthUI(); }
+    } else if (k === "[" || k === ",") {
+      setBaitDepth(S.baitDepth - 0.2);
+    } else if (k === "]" || k === ".") {
+      setBaitDepth(S.baitDepth + 0.2);
     } else if (k === "m" || k === "M") openPanel("map");
     else if (k === "b" || k === "B") openPanel("shop");
     else if (k === "n" || k === "N") openPanel("book");
+    else if (k === "k" || k === "K") openPanel("keeper");
+    else if (k === "t" || k === "T") showTutorial();
     else if (k === "h" || k === "H") openPanel("help");
   });
 
   window.addEventListener("keyup", e => {
-    if (e.key === " " || e.key === "Spacebar") G.input.reel = false;
+    if (G.tutOpen) return;
+    if (e.key === " " || e.key === "Spacebar") {
+      if (G.mode === "aim") releaseAim();
+      G.input.reel = false;
+    }
     if (e.key === "Shift") G.input.give = false;
   });
 
@@ -2992,10 +3971,37 @@ function bindInput() {
   holdBtn($("f-reel"), "reel");
   holdBtn($("f-give"), "give");
 
+  /* 饵深 −/＋ */
+  UI.depthBox.addEventListener("click", e => {
+    const b = e.target.closest("[data-dz]");
+    if (!b) return;
+    e.preventDefault();
+    setBaitDepth(S.baitDepth + Number(b.dataset.dz) * 0.2);
+  });
+
+  /* 切到后台：释放按键并暂停；回来时重置帧时间基准，避免后台计时 */
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      G.input.reel = false;
+      G.input.give = false;
+      if (G.started && !G.paused) { G.paused = true; G.autoPaused = true; }
+    } else {
+      loop.last = performance.now();
+      if (G.autoPaused) { G.autoPaused = false; G.paused = false; }
+    }
+  });
+  window.addEventListener("blur", () => {
+    G.input.reel = false;
+    G.input.give = false;
+  });
+
   /* 导航按钮 */
   document.querySelectorAll("[data-panel]").forEach(b => {
     b.addEventListener("click", () => openPanel(b.dataset.panel));
   });
+  /* 新手引导：右上角常驻入口，随时可重看 */
+  const tutBtn = $("ui-tut");
+  if (tutBtn) tutBtn.addEventListener("click", () => showTutorial());
   UI.tackle.addEventListener("click", e => {
     if (e.target.closest("[data-open]")) openPanel(e.target.closest("[data-open]").dataset.open);
   });
@@ -3022,6 +4028,7 @@ function bindInput() {
       saveGame(); syncHUD(); buildShop();
     } else if (act === "usebait") {
       S.bait = b.dataset.id;
+      if (G.mode === "wait") recallLine("换了饵，得重新抛竿。");
       saveGame(); syncHUD(); buildShop();
     } else if (act === "buybait") {
       const id = b.dataset.id, n = parseInt(b.dataset.n || "5", 10);
@@ -3043,22 +4050,60 @@ function bindInput() {
       }
       changeSpot(id);
     } else if (act === "sell") {
-      sellCatch();
+      resolveCatch("sell");
+    } else if (act === "keep") {
+      resolveCatch("keep");
     } else if (act === "release") {
-      releaseCatch();
+      resolveCatch("release");
+    } else if (act === "sellkeep") {
+      const i = parseInt(b.dataset.i, 10);
+      const k = S.keeper[i];
+      if (k) {
+        S.money += k.val;
+        S.keeper.splice(i, 1);
+        toast("卖出，收入 ₽" + k.val + "。", "gold", 1700);
+        saveGame(); syncHUD(); buildKeeper();
+      }
+    } else if (act === "sellall") {
+      if (!S.keeper.length) return;
+      const total = keeperValue();
+      S.money += total;
+      S.keeper = [];
+      toast("一次卖空，收入 ₽" + total + "。", "gold", 2400);
+      saveGame(); syncHUD(); buildKeeper();
+    } else if (act === "export") {
+      exportSave();
+    } else if (act === "import") {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".json,application/json";
+      inp.addEventListener("change", () => {
+        if (inp.files && inp.files[0]) importSave(inp.files[0]);
+      });
+      inp.click();
     } else if (act === "sound") {
       S.sound = !S.sound;
       saveGame(); buildHelp();
+    } else if (act === "tutorial") {
+      showTutorial();
     } else if (act === "reset") {
       if (b.dataset.sure === "1") {
         S = defaultState();
         S.owned = { rods: ["bamboo"], lines: ["nylon2"], hooks: ["small"] };
+        try {
+          /* 旧档位一起清掉，否则下次启动又会被迁移回来 */
+          localStorage.removeItem(LEGACY_KEY);
+          localStorage.removeItem(SAVE_KEY + "_bad");
+        } catch (e) { /* 忽略 */ }
+        MIGRATED = false;
         saveGame();
-        WORLD.fishes = [];
-        for (let i = 0; i < 8; i++) spawnAmbient();
+        clearBob();
+        G.mode = "idle"; G.lastCatch = null; G.bite = null; G.cast = null; G.wait = null; G.fight = null;
+        UI.fight.classList.remove("on");
         lastLevel = 1;
-        G.mode = "idle"; G.lastCatch = null; G.bite = null; clearBob();
+        applySpotVisuals();
         syncHUD(); closeModal();
+        renderCoverRecord();
         toast("进度已重置。", "", 1800);
       } else {
         b.dataset.sure = "1";
@@ -3074,27 +4119,76 @@ function bindInput() {
     syncHUD();
   });
 
-  window.addEventListener("resize", () => {
-    resizeCanvas();
-    WORLD.fishes = [];
-    for (let i = 0; i < 8; i++) spawnAmbient();
-  });
+  window.addEventListener("resize", onResize);
 }
 
 /* ============================================================
    29. 启动
    ============================================================ */
+/* 窗口 / 手机旋转：抛竿点按比例重投影，避免旧像素坐标与新场景错位 */
+function handleResize() {
+  resizeCanvas();
+  if (G.mode === "aim") { WORLD.aim.active = false; G.mode = "idle"; }
+  if (G.mode === "cast") { G.cast = null; G.mode = "idle"; }
+  if (G.bob) {
+    G.bob.x = clamp(G.bob.nx * W, 18, W - 18);
+    G.bob.y = clamp(G.bob.ny * H, VIEW.farBank + 26, waterBottom());
+    G.bob.ctx = ctxAt(G.bob.x, G.bob.y);
+    G.bob.dist = dist2(G.bob.x, G.bob.y, VIEW.angler.x, VIEW.angler.y) / pxPerMeter();
+  }
+  if (G.mode !== "fight") {
+    WORLD.fishes = [];
+    for (let i = 0; i < 8; i++) spawnAmbient();
+  }
+  refreshWaitCtx();
+  syncHUD();
+}
+
+let resizeTimer = 0;
+function onResize() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(handleResize, 120);
+}
+
+function restorePendingCatch() {
+  const pc = S.pendingCatch;
+  if (!pc) return false;
+  const sp = fishById(pc.id);
+  if (!sp) { S.pendingCatch = null; saveGame(); return false; }
+  G.lastCatch = {
+    sp, weight: pc.w, lenCm: pc.len, value: pc.val, isRecord: pc.rec,
+    spotId: pc.spot, timeMin: pc.t, done: false
+  };
+  G.mode = "land";
+  showCatchCard(G.lastCatch);
+  return true;
+}
+
 function startGame() {
-  const hud = el(".hud");
-  if (hud) hud.classList.remove("off");
   UI.cover.classList.add("hide");
   Sound.init(); Sound.resume();
   G.started = true;
   G.paused = false;
   setTimeout(() => { UI.cover.style.display = "none"; }, 600);
   syncHUD();
-  setTimeout(() => toast("点击水面抛竿。落点越远，需要的竿越长。", "", 3200), 700);
-  setTimeout(() => toast("浮漂完全沉下去的那一瞬间再刺鱼 —— 早了会惊鱼。", "", 4200), 4600);
+  /* 等封面淡出再接管画面：有未结算的鱼先恢复结果卡，首次进入先讲规则 */
+  setTimeout(() => {
+    if (restorePendingCatch()) return;
+    if (freshPlayer()) showTutorial();
+    else firstTips();
+  }, 760);
+}
+
+/* 只有「没看过 + 还没有任何进度」才自动弹引导，老存档不打扰 */
+function freshPlayer() {
+  return !S.tutSeen && !S.totalCatch && Object.keys(S.book || {}).length === 0;
+}
+
+/* 老玩家的开场提示 / 看完引导后的提示 */
+function firstTips() {
+  setTimeout(() => toast("点击水面抛竿。瞄准圈上标着落点水深。", "", 3400), 700);
+  setTimeout(() => toast("左下角调饵深 —— 鲫鱼鲤鱼贴底，鲦鱼白鲢在中上层。", "", 4200), 4400);
+  setTimeout(() => toast("浮漂完全沉下去的那一瞬间再刺鱼 —— 早了会惊鱼。", "", 4200), 8800);
 }
 
 function loop(now) {
@@ -3106,36 +4200,25 @@ function loop(now) {
 }
 loop.last = performance.now();
 
-function renderCoverRecord() {
-  const box = $("cover-record");
-  if (!box) return;
-  // 全新档不显示，免得封面变啰嗦
-  if (!S.totalCatch && S.money <= 120 && !Object.keys(S.book).length) {
-    box.classList.add("hide");
-    return;
-  }
-  const got = FISH.filter(f => S.book[f.id]).length;
-  box.classList.remove("hide");
-  box.innerHTML =
-    "<span>累计上岸 <b>" + S.totalCatch + "</b> 条</span>" +
-    "<span>图鉴 <b>" + got + " / " + FISH.length + "</b></span>" +
-    "<span>Lv.<b>" + levelOf(S.xp) + "</b></span>" +
-    "<span><b>₽" + money0(S.money) + "</b></span>";
-}
-
 function init() {
   loadGame();
   if (!S.owned) S.owned = { rods: ["bamboo"], lines: ["nylon2"], hooks: ["small"] };
   lastLevel = levelOf(S.xp);
   resizeCanvas();
   bindInput();
-  for (let i = 0; i < 8; i++) spawnAmbient();
+  bindTutorial();
+  applySpotVisuals();
   syncHUD();
   renderCoverRecord();
-  // 封面阶段先藏起 HUD，免得金额/按钮透过遮罩露出来
-  const hud = el(".hud");
-  if (hud) hud.classList.add("off");
-  $("btn-start").addEventListener("click", startGame);
+  const startBtn = $("btn-start");
+  startBtn.textContent = hasProgress() ? "继 续 垂 钓" : "开 始 垂 钓";
+  startBtn.addEventListener("click", startGame);
+  const coverTut = $("cover-tut");
+  if (coverTut) coverTut.addEventListener("click", () => showTutorial());
+  /* 关页面 / 切后台时补一次落盘：手机上 20 秒的自动存档间隔可能等不到 */
+  window.addEventListener("pagehide", saveGame);
+  window.addEventListener("beforeunload", saveGame);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) saveGame(); });
   requestAnimationFrame(loop);
 }
 
