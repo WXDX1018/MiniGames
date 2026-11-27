@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>俄罗斯方块 · Tetris</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; min-height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 22px 16px;
+    background:
+      radial-gradient(1000px 760px at 18% -10%, #1b2334 0%, rgba(9,11,16,0) 60%),
+      radial-gradient(820px 700px at 96% 108%, #241a2b 0%, rgba(9,11,16,0) 58%),
+      #07090d;
+    color: #e9edf4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  .app {
+    display: flex; align-items: flex-start; gap: 20px;
+    transform-origin: center;
+  }
+
+  /* ---------- 棋盘 ---------- */
+  .board-wrap { position: relative; }
+  #board {
+    display: block;
+    height: min(80vh, 600px); width: auto;
+    border-radius: 12px;
+    background: #0a0d13;
+    border: 1px solid #1e2634;
+    box-shadow: 0 24px 60px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+
+  /* ---------- 侧栏 ---------- */
+  .side { display: flex; flex-direction: column; gap: 12px; width: 152px; }
+
+  .panel {
+    background: linear-gradient(180deg, #121722, #0e121a);
+    border: 1px solid #1f2734;
+    border-radius: 12px;
+    padding: 8px 10px 10px;
+  }
+  .panel h3 {
+    margin: 0 0 6px;
+    font-size: 9px; font-weight: 600; letter-spacing: 3px; color: #5d6b80;
+    text-transform: uppercase;
+  }
+  .panel canvas { display: block; margin: 0 auto; }
+
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .stat {
+    background: linear-gradient(180deg, #121722, #0e121a);
+    border: 1px solid #1f2734; border-radius: 10px;
+    padding: 7px 10px;
+  }
+  .stat span { display: block; font-size: 8.5px; letter-spacing: 2px; color: #5d6b80; }
+  .stat b {
+    display: block; margin-top: 2px;
+    font-family: "Bahnschrift", "DIN Alternate", ui-monospace, Consolas, monospace;
+    font-size: 17px; font-weight: 700; color: #eaf2ff; letter-spacing: 1px;
+  }
+  .stat b.hot { color: #ffd479; }
+
+  .best-line {
+    font-size: 9.5px; letter-spacing: .5px; color: #6d7d94;
+    padding: 2px 2px; line-height: 1.6;
+  }
+
+  .keys {
+    font-size: 9.5px; line-height: 1.95; color: #556379; letter-spacing: .5px;
+    padding-left: 2px;
+  }
+  .keys kbd {
+    display: inline-block; min-width: 15px; text-align: center;
+    padding: 1px 4px; margin: 0 1px;
+    border-radius: 4px; font-size: 9px; font-family: inherit;
+    background: #141b27; border: 1px solid #232d3c; color: #8b9bb2;
+  }
+
+  /* ---------- 覆盖层 ---------- */
+  .layer {
+    position: absolute; inset: 0; border-radius: 12px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 20px; text-align: center;
+    background: radial-gradient(circle at 50% 42%, rgba(12,18,30,.74), rgba(4,6,10,.93));
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none; transition: opacity .26s ease;
+  }
+  .layer.show { opacity: 1; pointer-events: auto; }
+
+  .logo {
+    font-size: 27px; font-weight: 800; letter-spacing: 6px;
+    background: linear-gradient(180deg, #ffffff, #b8d8ff 58%, #6f9be0);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 20px rgba(110,160,255,.45));
+  }
+  .sub { font-size: 8.5px; letter-spacing: 5px; color: #5d708f; margin-bottom: 12px; }
+  .btn {
+    padding: 10px 30px; border-radius: 999px; border: 0; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 700; letter-spacing: 2px;
+    color: #041521;
+    background: linear-gradient(180deg, #b6e8ff, #5cb2f0);
+    box-shadow: 0 8px 24px rgba(80,170,255,.35), inset 0 1px 0 rgba(255,255,255,.6);
+    transition: filter .2s, transform .12s;
+  }
+  .btn:hover { filter: brightness(1.07); }
+  .btn:active { transform: translateY(1px); }
+
+  .over-title { font-size: 25px; font-weight: 800; letter-spacing: 5px; }
+  .over-title.lose { color: #ff7a8a; text-shadow: 0 0 24px rgba(255,90,110,.4); }
+  .over-sub { font-size: 10.5px; letter-spacing: 2px; color: #93a2b8; margin-bottom: 8px; }
+  .over-score {
+    font-family: "Bahnschrift", "DIN Alternate", ui-monospace, Consolas, monospace;
+    font-size: 30px; font-weight: 700; color: #ffd479; letter-spacing: 2px;
+    margin: 2px 0 10px;
+  }
+
+  @media (max-width: 620px), (max-height: 640px) {
+    #board { height: min(72vh, 520px); }
+    .side { width: 128px; gap: 8px; }
+    .stat b { font-size: 15px; }
+    .keys { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="board-wrap">
+      <canvas id="board"></canvas>
+
+      <div class="layer show" id="menu">
+        <div class="logo">俄罗斯方块</div>
+        <div class="sub">T E T R I S</div>
+        <button class="btn" id="btnStart">开始游戏</button>
+        <div class="keys" style="margin-top:14px">
+          <kbd>←</kbd><kbd>→</kbd> 移动 &nbsp; <kbd>↑</kbd> 旋转<br>
+          <kbd>↓</kbd> 加速 &nbsp; <kbd>空格</kbd> 直落 &nbsp; <kbd>C</kbd> 暂存
+        </div>
+      </div>
+
+      <div class="layer" id="pause">
+        <div class="over-title">已暂停</div>
+        <div class="over-sub">按 P 继续</div>
+      </div>
+
+      <div class="layer" id="over">
+        <div class="over-title lose">游戏结束</div>
+        <div class="over-sub">最终得分</div>
+        <div class="over-score" id="finalScore">0</div>
+        <button class="btn" id="btnRetry">再来一局</button>
+        <div class="keys" style="margin-top:12px">按 <kbd>R</kbd> 快速重开</div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel">
+        <h3>Hold</h3>
+        <canvas id="hold"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Next</h3>
+        <canvas id="next"></canvas>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>得分</span><b id="score">0</b></div>
+        <div class="stat"><span>等级</span><b id="level">1</b></div>
+        <div class="stat"><span>消行</span><b id="lines">0</b></div>
+        <div class="stat"><span>连击</span><b id="combo" class="hot">0</b></div>
+      </div>
+      <div class="best-line" id="bestLine">最高 0 分 · 最多 0 行 · 0 局</div>
+      <div class="keys">
+        <kbd>←</kbd><kbd>→</kbd> 移动<br>
+        <kbd>↑</kbd>/<kbd>X</kbd> 顺时针 &nbsp;<kbd>Z</kbd> 逆时针<br>
+        <kbd>↓</kbd> 软降 &nbsp;<kbd>空格</kbd> 直落<br>
+        <kbd>C</kbd> 暂存 &nbsp;<kbd>P</kbd> 暂停 &nbsp;<kbd>R</kbd> 重开
+      </div>
+    </aside>
+  </div>
+
+<script src="../common/help.js" data-game="tetris"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ====================== 常量 ====================== */
+  const COLS = 10, ROWS = 20, CELL = 30;
+  const W = COLS * CELL, H = ROWS * CELL;
+
+  const SHAPES = {
+    I: [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
+    J: [[1, 0, 0], [1, 1, 1], [0, 0, 0]],
+    L: [[0, 0, 1], [1, 1, 1], [0, 0, 0]],
+    O: [[1, 1], [1, 1]],
+    S: [[0, 1, 1], [1, 1, 0], [0, 0, 0]],
+    T: [[0, 1, 0], [1, 1, 1], [0, 0, 0]],
+    Z: [[1, 1, 0], [0, 1, 1], [0, 0, 0]],
+  };
+  const TYPES = ["I", "J", "L", "O", "S", "T", "Z"];
+  const COLORS = {
+    I: "#3ad0f0", J: "#4a7ef0", L: "#f5a742",
+    O: "#f3d34a", S: "#4ade80", T: "#b06cf5", Z: "#f0556b",
+  };
+  const KICKS = [[0, 0], [-1, 0], [1, 0], [-2, 0], [2, 0], [0, -1], [-1, -1], [1, -1]];
+
+  /* ====================== 存档 ====================== */
+  const SAVE_KEY = "mg_tetris_v1";
+  const save = (() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      return { best: o.best | 0, bestLines: o.bestLines | 0, plays: o.plays | 0 };
+    } catch (e) { return { best: 0, bestLines: 0, plays: 0 }; }
+  })();
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 忽略 */ }
+  }
+  function renderRecord() {
+    const r = document.getElementById("bestLine");
+    if (r) r.textContent = "最高 " + save.best + " 分 · 最多 " + save.bestLines + " 行 · " + save.plays + " 局";
+  }
+  const SOFT_DROP_INTERVAL = 0.2;   // 软降 1 格 200ms（约 5 格/秒）；越小越快，0.05 约为 20 格/秒
+
+  /* ====================== 画布 ====================== */
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+  const holdCv = document.getElementById("hold");
+  const nextCv = document.getElementById("next");
+
+  const el = {
+    score: document.getElementById("score"),
+    level: document.getElementById("level"),
+    lines: document.getElementById("lines"),
+    combo: document.getElementById("combo"),
+    menu: document.getElementById("menu"),
+    pause: document.getElementById("pause"),
+    over: document.getElementById("over"),
+    finalScore: document.getElementById("finalScore"),
+  };
+
+  function fitCanvas(cv, w, h) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.width = w + "px";
+    cv.style.height = h + "px";
+    const c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return c;
+  }
+
+  let hctx = null, nctx = null;
+  const HOLD_W = 128, HOLD_H = 56;
+  const NEXT_W = 128, NEXT_H = 168;
+
+  function initCanvases() {
+    fitCanvas(canvas, W, H);
+    hctx = fitCanvas(holdCv, HOLD_W, HOLD_H);
+    nctx = fitCanvas(nextCv, NEXT_W, NEXT_H);
+  }
+
+  /* ====================== 状态 ====================== */
+  const G = {
+    state: "menu",         // menu | playing | paused | over
+    board: [],
+    cur: null,
+    hold: null,
+    canHold: true,
+    queue: [],
+    bag: [],
+    score: 0,
+    lines: 0,
+    level: 1,
+    combo: 0,
+    dropTimer: 0,
+    dropInterval: 1,
+    lockTimer: 0,
+    lockResets: 0,
+    clear: null,           // { rows: [], t: number }
+    shake: 0,
+    softDrop: false,
+  };
+
+  const bagPull = () => {
+    if (!G.bag.length) {
+      G.bag = TYPES.slice();
+      for (let i = G.bag.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        const t = G.bag[i]; G.bag[i] = G.bag[j]; G.bag[j] = t;
+      }
+    }
+    return G.bag.pop();
+  };
+
+  function refillQueue() {
+    while (G.queue.length < 3) G.queue.push(bagPull());
+  }
+
+  /* ====================== 音效 ====================== */
+  let actx = null;
+  function beep(freq, to, dur, vol, type) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      const t = actx.currentTime;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "square";
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, to), t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ====================== 逻辑 ====================== */
+  function emptyBoard() {
+    return Array.from({ length: ROWS }, () => new Array(COLS).fill(null));
+  }
+
+  function collide(m, px, py) {
+    for (let r = 0; r < m.length; r++) {
+      for (let c = 0; c < m[r].length; c++) {
+        if (!m[r][c]) continue;
+        const x = px + c, y = py + r;
+        if (x < 0 || x >= COLS || y >= ROWS) return true;
+        if (y >= 0 && G.board[y][x]) return true;
+      }
+    }
+    return false;
+  }
+
+  function rotateCW(m) {
+    const rows = m.length, cols = m[0].length;
+    const out = [];
+    for (let c = 0; c < cols; c++) {
+      const row = [];
+      for (let r = rows - 1; r >= 0; r--) row.push(m[r][c]);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function rotateCCW(m) {
+    const rows = m.length, cols = m[0].length;
+    const out = [];
+    for (let c = cols - 1; c >= 0; c--) {
+      const row = [];
+      for (let r = 0; r < rows; r++) row.push(m[r][c]);
+      out.push(row);
+    }
+    return out;
+  }
+
+  function spawnPiece(type) {
+    const m = SHAPES[type].map((r) => r.slice());
+    const piece = {
+      type, m,
+      x: Math.floor((COLS - m[0].length) / 2),
+      y: type === "I" ? -1 : 0,
+    };
+    G.cur = piece;
+    G.dropTimer = 0;
+    G.lockTimer = 0;
+    G.lockResets = 0;
+    G.canHold = true;
+
+    if (collide(piece.m, piece.x, piece.y)) {
+      G.cur = piece;
+      gameOver();
+      return false;
+    }
+    return true;
+  }
+
+  function nextPiece() {
+    refillQueue();
+    const t = G.queue.shift();
+    refillQueue();
+    return spawnPiece(t);
+  }
+
+  function tryMove(dx, dy) {
+    const p = G.cur;
+    if (!p) return false;
+    if (!collide(p.m, p.x + dx, p.y + dy)) {
+      p.x += dx; p.y += dy;
+      if (dx !== 0) resetLock();
+      return true;
+    }
+    return false;
+  }
+
+  function resetLock() {
+    if (G.lockResets < 15) { G.lockTimer = 0; G.lockResets++; }
+  }
+
+  function tryRotate(dir) {
+    const p = G.cur;
+    if (!p) return false;
+    const m = dir > 0 ? rotateCW(p.m) : rotateCCW(p.m);
+    for (const [kx, ky] of KICKS) {
+      if (!collide(m, p.x + kx, p.y + ky)) {
+        p.m = m;
+        p.x += kx;
+        p.y += ky;
+        resetLock();
+        beep(520, 620, 0.04, 0.02, "triangle");
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function hardDrop() {
+    const p = G.cur;
+    if (!p) return;
+    let cells = 0;
+    while (!collide(p.m, p.x, p.y + 1)) { p.y++; cells++; }
+    G.score += cells * 2;
+    beep(240, 120, 0.09, 0.05, "square");
+    lockPiece();
+  }
+
+  function holdPiece() {
+    if (G.state !== "playing" || !G.canHold || !G.cur) return;
+    const t = G.cur.type;
+    if (G.hold) {
+      const h = G.hold;
+      G.hold = t;
+      spawnPiece(h);
+    } else {
+      G.hold = t;
+      nextPiece();
+    }
+    G.canHold = false;
+    drawHold();
+    beep(600, 760, 0.06, 0.03, "sine");
+  }
+
+  function lockPiece() {
+    const p = G.cur;
+    if (!p) return;
+
+    for (let r = 0; r < p.m.length; r++) {
+      for (let c = 0; c < p.m[r].length; c++) {
+        if (!p.m[r][c]) continue;
+        const y = p.y + r, x = p.x + c;
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS) G.board[y][x] = p.type;
+      }
+    }
+    G.cur = null;
+
+    const full = [];
+    for (let r = 0; r < ROWS; r++) {
+      if (G.board[r].every((v) => v)) full.push(r);
+    }
+
+    if (full.length) {
+      applyClearScore(full.length);
+      G.clear = { rows: full, t: 0.22 };
+      beep(full.length >= 4 ? 880 : 620, full.length >= 4 ? 1320 : 900, 0.16, 0.05, "sine");
+      if (full.length >= 4) setTimeout(() => beep(1100, 1600, 0.22, 0.05, "sine"), 110);
+      G.shake = full.length >= 4 ? 8 : 4;
+    } else {
+      G.combo = 0;
+      beep(180, 120, 0.06, 0.035, "square");
+      nextPiece();
+    }
+    updateHUD();
+    drawNext();
+  }
+
+  function applyClearScore(n) {
+    const base = [0, 100, 300, 500, 800][n] || 800;
+    G.combo += 1;
+    G.score += base * G.level;
+    if (G.combo > 1) G.score += 50 * G.combo * G.level;
+    G.lines += n;
+    G.level = 1 + Math.floor(G.lines / 10);
+  }
+
+  function finishClear() {
+    // 一次性过滤掉被消的行，再在顶部补齐空行
+    // （逐行 splice + unshift 会因为补行导致行号整体位移，删错行）
+    const gone = new Set(G.clear.rows);
+    const kept = G.board.filter((_, r) => !gone.has(r));
+    while (kept.length < ROWS) kept.unshift(new Array(COLS).fill(null));
+    G.board = kept;
+    G.clear = null;
+    nextPiece();
+    updateHUD();
+    drawNext();
+  }
+
+  function dropIntervalFor(level) {
+    const t = Math.pow(0.8 - (level - 1) * 0.007, level - 1);
+    return Math.max(0.06, t);
+  }
+
+  /* ====================== 绘制 ====================== */
+  function blockPath(c, x, y, size, radius) {
+    const r = Math.min(radius, size / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + size, y, x + size, y + size, r);
+    c.arcTo(x + size, y + size, x, y + size, r);
+    c.arcTo(x, y + size, x, y, r);
+    c.arcTo(x, y, x + size, y, r);
+    c.closePath();
+  }
+
+  function drawBlock(c, px, py, size, color, alpha) {
+    const pad = Math.max(1, size * 0.06);
+    const x = px + pad, y = py + pad, s = size - pad * 2;
+    c.save();
+    c.globalAlpha = alpha === undefined ? 1 : alpha;
+
+    const g = c.createLinearGradient(x, y, x, y + s);
+    g.addColorStop(0, color);
+    g.addColorStop(1, shade(color, -0.32));
+    blockPath(c, x, y, s, size * 0.18);
+    c.fillStyle = g;
+    c.fill();
+
+    // 顶面高光
+    c.beginPath();
+    c.moveTo(x + s * 0.16, y + s * 0.1);
+    c.lineTo(x + s * 0.84, y + s * 0.1);
+    c.strokeStyle = "rgba(255,255,255,.55)";
+    c.lineWidth = Math.max(1, s * 0.07);
+    c.lineCap = "round";
+    c.stroke();
+
+    // 描边
+    blockPath(c, x, y, s, size * 0.18);
+    c.strokeStyle = "rgba(0,0,0,.35)";
+    c.lineWidth = 1;
+    c.stroke();
+    c.restore();
+  }
+
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    r = Math.max(0, Math.min(255, Math.round(r + r * amt)));
+    g = Math.max(0, Math.min(255, Math.round(g + g * amt)));
+    b = Math.max(0, Math.min(255, Math.round(b + b * amt)));
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  function draw() {
+    ctx.save();
+    if (G.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+    }
+
+    // 背景
+    ctx.fillStyle = "#0a0d13";
+    ctx.fillRect(-10, -10, W + 20, H + 20);
+
+    // 网格
+    ctx.strokeStyle = "rgba(120,150,190,.07)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let c = 1; c < COLS; c++) {
+      ctx.moveTo(c * CELL + 0.5, 0);
+      ctx.lineTo(c * CELL + 0.5, H);
+    }
+    for (let r = 1; r < ROWS; r++) {
+      ctx.moveTo(0, r * CELL + 0.5);
+      ctx.lineTo(W, r * CELL + 0.5);
+    }
+    ctx.stroke();
+
+    // 已固定的方块
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = G.board[r][c];
+        if (!t) continue;
+        const clearing = G.clear && G.clear.rows.includes(r);
+        if (clearing) {
+          const k = Math.max(0, G.clear.t / 0.22);
+          drawBlock(ctx, c * CELL, r * CELL, CELL, "#ffffff", 0.35 + k * 0.65);
+        } else {
+          drawBlock(ctx, c * CELL, r * CELL, CELL, COLORS[t]);
+        }
+      }
+    }
+
+    // 落点虚影
+    const p = G.cur;
+    if (p && G.state === "playing") {
+      let gy = p.y;
+      while (!collide(p.m, p.x, gy + 1)) gy++;
+      for (let r = 0; r < p.m.length; r++) {
+        for (let c = 0; c < p.m[r].length; c++) {
+          if (!p.m[r][c]) continue;
+          const y = gy + r;
+          if (y < 0) continue;
+          ctx.save();
+          ctx.globalAlpha = 0.22;
+          blockPath(ctx, (p.x + c) * CELL + 1, y * CELL + 1, CELL - 2, 5);
+          ctx.fillStyle = COLORS[p.type];
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+      // 当前方块
+      for (let r = 0; r < p.m.length; r++) {
+        for (let c = 0; c < p.m[r].length; c++) {
+          if (!p.m[r][c]) continue;
+          const y = p.y + r;
+          if (y < 0) continue;
+          drawBlock(ctx, (p.x + c) * CELL, y * CELL, CELL, COLORS[p.type]);
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function drawMiniBlock(c, x, y, size, color) {
+    const g = c.createLinearGradient(x, y, x, y + size);
+    g.addColorStop(0, color);
+    g.addColorStop(1, shade(color, -0.32));
+    blockPath(c, x + 1, y + 1, size - 2, size * 0.2);
+    c.fillStyle = g;
+    c.fill();
+    c.strokeStyle = "rgba(0,0,0,.35)";
+    c.lineWidth = 1;
+    c.stroke();
+  }
+
+  function drawPieceMini(c, type, bx, by, size) {
+    const m = SHAPES[type];
+    // 计算包围盒，便于居中
+    let minR = 9, maxR = -1, minC = 9, maxC = -1;
+    for (let r = 0; r < m.length; r++) {
+      for (let col = 0; col < m[r].length; col++) {
+        if (!m[r][col]) continue;
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+        if (col < minC) minC = col;
+        if (col > maxC) maxC = col;
+      }
+    }
+    const w = (maxC - minC + 1) * size;
+    const h = (maxR - minR + 1) * size;
+    const ox = bx - w / 2, oy = by - h / 2;
+    for (let r = minR; r <= maxR; r++) {
+      for (let col = minC; col <= maxC; col++) {
+        if (!m[r][col]) continue;
+        drawMiniBlock(c, ox + (col - minC) * size, oy + (r - minR) * size, size, COLORS[type]);
+      }
+    }
+  }
+
+  function drawHold() {
+    if (!hctx) return;
+    hctx.clearRect(0, 0, HOLD_W, HOLD_H);
+    if (G.hold) {
+      hctx.save();
+      if (!G.canHold) hctx.globalAlpha = 0.35;
+      drawPieceMini(hctx, G.hold, HOLD_W / 2, HOLD_H / 2, 15);
+      hctx.restore();
+    }
+  }
+
+  function drawNext() {
+    if (!nctx) return;
+    nctx.clearRect(0, 0, NEXT_W, NEXT_H);
+    for (let i = 0; i < 3; i++) {
+      const t = G.queue[i];
+      if (!t) continue;
+      const cy = 28 + i * 56;
+      nctx.save();
+      nctx.globalAlpha = i === 0 ? 1 : i === 1 ? 0.72 : 0.45;
+      drawPieceMini(nctx, t, NEXT_W / 2, cy, i === 0 ? 16 : 13);
+      nctx.restore();
+    }
+  }
+
+  function updateHUD() {
+    el.score.textContent = String(G.score);
+    el.level.textContent = String(G.level);
+    el.lines.textContent = String(G.lines);
+    el.combo.textContent = String(G.combo);
+  }
+
+  /* ====================== 主循环 ====================== */
+  let last = 0;
+
+  function update(dt) {
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+
+    if (G.state !== "playing") return;
+
+    // 消行动画
+    if (G.clear) {
+      G.clear.t -= dt;
+      if (G.clear.t <= 0) finishClear();
+      return;
+    }
+
+    const p = G.cur;
+    if (!p) return;
+
+    G.dropInterval = dropIntervalFor(G.level);
+    const gravity = G.softDrop
+      ? Math.min(SOFT_DROP_INTERVAL, G.dropInterval)
+      : G.dropInterval;
+
+    G.dropTimer += dt;
+    while (G.dropTimer >= gravity) {
+      G.dropTimer -= gravity;
+      if (!collide(p.m, p.x, p.y + 1)) {
+        p.y += 1;
+        if (G.softDrop) G.score += 1;
+      } else {
+        break;
+      }
+    }
+
+    // 贴地后开始锁定倒计时（移动/旋转会重置）
+    if (collide(p.m, p.x, p.y + 1)) {
+      G.lockTimer += dt;
+      if (G.lockTimer >= 0.5) {
+        lockPiece();
+        updateHUD();
+      }
+    } else {
+      G.lockTimer = 0;
+    }
+  }
+
+  function loop(now) {
+    if (!last) last = now;
+    let dt = (now - last) / 1000;
+    last = now;
+    dt = Math.min(dt, 1 / 30);
+    try {
+      update(dt);
+      draw();
+    } catch (err) {
+      if (!loop.warned) { loop.warned = true; console.error("[俄罗斯方块] 运行时错误：", err); }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ====================== 流程 ====================== */
+  function start() {
+    G.state = "playing";
+    G.board = emptyBoard();
+    G.cur = null;
+    G.hold = null;
+    G.canHold = true;
+    G.queue = [];
+    G.bag = [];
+    G.score = 0;
+    G.lines = 0;
+    G.level = 1;
+    G.combo = 0;
+    G.dropTimer = 0;
+    G.lockTimer = 0;
+    G.lockResets = 0;
+    G.clear = null;
+    G.shake = 0;
+    G.softDrop = false;
+
+    refillQueue();
+    nextPiece();
+    el.menu.classList.remove("show");
+    el.pause.classList.remove("show");
+    el.over.classList.remove("show");
+    updateHUD();
+    drawHold();
+    drawNext();
+    audioInit();
+  }
+
+  function gameOver() {
+    if (G.state === "over") return;
+    G.state = "over";
+    G.softDrop = false;
+
+    if (G.score > save.best) save.best = G.score;
+    if (G.lines > save.bestLines) save.bestLines = G.lines;
+    save.plays += 1;
+    persist();
+    renderRecord();
+
+    el.finalScore.textContent = String(G.score);
+    el.over.classList.add("show");
+    beep(220, 60, 0.6, 0.07, "sawtooth");
+  }
+
+  function togglePause() {
+    if (G.state === "playing") {
+      G.state = "paused";
+      G.softDrop = false;
+      el.pause.classList.add("show");
+    } else if (G.state === "paused") {
+      G.state = "playing";
+      el.pause.classList.remove("show");
+    }
+  }
+
+  function audioInit() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !actx) actx = new AC();
+      if (actx && actx.state === "suspended") actx.resume();
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ====================== 输入 ====================== */
+  window.addEventListener("keydown", (e) => {
+    const k = e.key;
+    const low = k.toLowerCase();
+    if (["arrowleft", "arrowright", "arrowdown", "arrowup", " "].includes(low)) e.preventDefault();
+
+    // 软降状态放在 repeat 判断之前：系统连发时也能保持按住状态，
+    // 避免"切窗口回来仍按着下键却没反应"这类残留问题
+    if (low === "arrowdown" && G.state === "playing") G.softDrop = true;
+
+    if (e.repeat) return;
+
+    if (low === "r" && (G.state === "over" || G.state === "paused" || G.state === "playing")) {
+      start(); return;
+    }
+    if ((low === "p" || low === "escape") && (G.state === "playing" || G.state === "paused")) {
+      togglePause(); return;
+    }
+    if (G.state !== "playing") return;
+
+    switch (low) {
+      case "arrowleft": tryMove(-1, 0); beep(300, 300, 0.03, 0.015, "square"); break;
+      case "arrowright": tryMove(1, 0); beep(340, 340, 0.03, 0.015, "square"); break;
+      case "arrowdown": break;   // 已在上面处理
+      case "arrowup": case "x": tryRotate(1); break;
+      case "z": tryRotate(-1); break;
+      case " ": hardDrop(); break;
+      case "c": case "shift": holdPiece(); break;
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.key.toLowerCase() === "arrowdown") G.softDrop = false;
+  });
+  window.addEventListener("blur", () => {
+    G.softDrop = false;
+    if (G.state === "playing") togglePause();
+  });
+
+  document.getElementById("btnStart").addEventListener("click", start);
+  document.getElementById("btnRetry").addEventListener("click", start);
+
+  window.addEventListener("resize", () => {
+    initCanvases();
+    draw();
+    drawHold();
+    drawNext();
+  });
+
+  /* ====================== 启动 ====================== */
+  initCanvases();
+  G.board = emptyBoard();
+  G.queue = [];
+  refillQueue();
+  updateHUD();
+  renderRecord();
+  drawHold();
+  drawNext();
+  draw();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

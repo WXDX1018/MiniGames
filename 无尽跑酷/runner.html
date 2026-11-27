@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>无尽跑酷 · Endless Run</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 700px at 50% -10%, #2a1a44 0%, transparent 58%),
+      radial-gradient(900px 600px at 50% 112%, #2a1226 0%, transparent 55%),
+      #08060e;
+    color: #f2eaf8;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; user-select: none;
+  }
+
+  .stage {
+    position: relative;
+    width: min(96vw, 168vh);
+    aspect-ratio: 16 / 9;
+    max-height: 96vh;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #0a0714;
+    box-shadow:
+      0 34px 90px rgba(0,0,0,.78),
+      0 0 0 1px rgba(160,140,255,.12),
+      0 0 110px rgba(120,80,255,.16);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  .veil {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px 30px;
+    background: linear-gradient(180deg, rgba(10,7,20,.93), rgba(14,9,24,.97));
+    backdrop-filter: blur(5px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .26s ease;
+    text-align: center;
+  }
+  .veil.show { opacity: 1; pointer-events: auto; }
+
+  .logo-cn {
+    font-size: 40px; font-weight: 800; letter-spacing: 9px;
+    background: linear-gradient(100deg, #ffd166 5%, #ff8f6b 45%, #ff5f9e 95%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255,140,100,.45));
+  }
+  .logo-en { margin-top: 10px; font-size: 9.5px; letter-spacing: 9px; color: #7a6488; }
+  .lead { margin-top: 18px; font-size: 11.5px; line-height: 2; color: #a08bb4; letter-spacing: .8px; }
+
+  .big {
+    margin-top: 26px; border: 0; cursor: pointer;
+    padding: 14px 50px; border-radius: 13px;
+    font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: 5px;
+    color: #2a1006;
+    background: linear-gradient(100deg, #ffe08a, #ffa06b 55%, #ff7f9e);
+    box-shadow: 0 12px 34px rgba(255,140,90,.34), inset 0 1px 0 rgba(255,255,255,.6);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .big:hover { transform: translateY(-1px); box-shadow: 0 16px 40px rgba(255,150,100,.45); }
+  .big:active { transform: translateY(1px) scale(.99); }
+
+  .keys { margin-top: 22px; font-size: 10.5px; line-height: 2.2; color: #7d6a90; letter-spacing: 1px; }
+  .keys kbd {
+    display: inline-block; min-width: 20px; padding: 1px 6px;
+    border-radius: 5px; background: #1a1328; border: 1px solid #322640;
+    border-bottom-width: 2px; color: #c3aed6; font-family: inherit; font-size: 10px;
+  }
+  .record { margin-top: 18px; font-size: 10.5px; letter-spacing: 1px; color: #7d6a90; }
+  .record b { color: #ffd9a8; font-family: "Bahnschrift", ui-monospace, monospace; font-size: 12px; }
+
+  .res-title { font-size: 13px; letter-spacing: 4px; color: #c9b6d8; }
+  .res-big {
+    margin-top: 6px; font-size: 54px; font-weight: 800; line-height: 1.05;
+    font-family: "Bahnschrift", "DIN Alternate", ui-monospace, monospace;
+    background-image: linear-gradient(180deg, #fff4d8, #ffc46b 60%, #ff8f6b);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 26px rgba(255,180,110,.45));
+  }
+  .res-unit { font-size: 13px; letter-spacing: 3px; color: #8a759c; }
+  .res-sub { margin-top: 8px; font-size: 11px; color: #8a759c; letter-spacing: 1.4px; }
+  .newrec {
+    display: inline-block; margin-top: 12px; padding: 4px 13px; border-radius: 20px;
+    font-size: 9.5px; letter-spacing: 2px; color: #2a1006;
+    background: linear-gradient(100deg,#ffe08a,#ffab6b);
+    box-shadow: 0 0 18px rgba(255,190,110,.45);
+  }
+  .grid3 {
+    margin-top: 20px; display: flex; gap: 34px; justify-content: center;
+  }
+  .grid3 div { font-size: 11px; letter-spacing: 1px; color: #8a759c; text-align: center; }
+  .grid3 span {
+    display: block; margin-top: 4px; font-size: 17px; color: #f0e2ff;
+    font-family: "Bahnschrift", ui-monospace, monospace;
+  }
+  .row-btn { display: flex; gap: 12px; margin-top: 26px; }
+  .ghost {
+    border: 1px solid #33273f; background: #171021; cursor: pointer;
+    color: #a992bd; font-family: inherit; font-size: 12.5px; letter-spacing: 2px;
+    padding: 13px 28px; border-radius: 11px; transition: all .18s;
+  }
+  .ghost:hover { border-color: #4a3a5c; color: #e0cfef; background: #1e1529; }
+
+  .hint {
+    position: absolute; left: 0; right: 0; bottom: 10px;
+    text-align: center; font-size: 9.5px; letter-spacing: 2px;
+    color: rgba(220,200,240,.28); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <canvas id="cv"></canvas>
+
+  <div class="veil show" id="menu">
+    <div class="logo-cn">无尽跑酷</div>
+    <div class="logo-en">ENDLESS RUN</div>
+    <div class="lead">
+      地面无限延伸，越跑越快<br>
+      点一下跳，按住跳更高，空中再点一下二段跳
+    </div>
+    <button class="big" id="btnStart">开始奔跑</button>
+    <div class="keys">
+      <kbd>鼠标左键</kbd> / <kbd>空格</kbd> 跳跃 · 空中再按二段跳<br>
+      <kbd>P</kbd> 暂停 · <kbd>R</kbd> 重开
+    </div>
+    <div class="record" id="record">最远 — 米 · 最多 — 金币</div>
+  </div>
+
+  <div class="veil" id="pause">
+    <div class="res-title">已暂停</div>
+    <div class="res-sub" id="pauseSub">按 P 继续</div>
+    <div class="row-btn">
+      <button class="ghost" id="btnResume">继续</button>
+      <button class="ghost" id="btnRestart">重开</button>
+      <button class="ghost" id="btnQuit">退出</button>
+    </div>
+  </div>
+
+  <div class="veil" id="result">
+    <div class="res-title" id="resTitle">跑完了</div>
+    <div class="res-big" id="resDist">0</div>
+    <div class="res-unit">米</div>
+    <div class="res-sub" id="resSub">—</div>
+    <div id="recBox"></div>
+    <div class="grid3">
+      <div>金币<span id="rCoin">0</span></div>
+      <div>总分<span id="rScore">0</span></div>
+      <div>最远<span id="rBest">0</span></div>
+    </div>
+    <div class="row-btn">
+      <button class="big" id="btnAgain" style="margin:0">再跑一次</button>
+      <button class="ghost" id="btnBack">返回</button>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">点击屏幕任意位置起跳</div>
+</div>
+
+<script src="../common/help.js" data-game="runner"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ==================================================================
+     常量
+     ================================================================== */
+  const W = 960, H = 540;
+  const PX = 240;                  // 玩家固定屏幕横坐标
+  const PW = 30, PH = 46;
+
+  const GRAV = 2500;
+  const JUMP_V = 800;              // 起跳初速（最高约 128px）
+  const DOUBLE_V = 720;
+  const CUT_V = 300;               // 松手后保留的上升速度（小跳）
+  const COYOTE = 0.09;             // 离地后还能跳的宽限
+  const BUFFER = 0.14;             // 落地前提前点击的缓存
+
+  const SPEED0 = 360;
+  const SPEED_MAX = 700;
+  const ACCEL = 4.6;               // px/s 每秒
+
+  const BASE_Y = 430;              // 地面基准高度
+  const MIN_Y = 250, MAX_Y = 452;
+  const PX_PER_M = 20;             // 20 像素 = 1 米
+
+  const COIN_R = 13;
+  const SPIKE_W = 26, SPIKE_H = 34;
+
+  /* ==================================================================
+     存档
+     ================================================================== */
+  const SAVE_KEY = "mg_run_v1";
+  const save = (() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      return { bestDist: o.bestDist | 0, bestCoins: o.bestCoins | 0, plays: o.plays | 0, totalDist: o.totalDist | 0 };
+    } catch (e) { return { bestDist: 0, bestCoins: 0, plays: 0, totalDist: 0 }; }
+  })();
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 忽略 */ }
+  }
+  function renderRecord() {
+    const el = document.getElementById("record");
+    if (!el) return;
+    el.innerHTML = save.bestDist
+      ? "最远 <b>" + save.bestDist + "</b> 米 · 最多 <b>" + save.bestCoins + "</b> 金币 · 已跑 <b>" + save.plays + "</b> 次"
+      : "最远 — 米 · 最多 — 金币";
+  }
+
+  /* ==================================================================
+     工具
+     ================================================================== */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* ==================================================================
+     状态
+     ================================================================== */
+  const G = {
+    state: "menu",        // menu | play | paused | over
+    rng: Math.random,
+    seed: 1,
+
+    t: 0,                 // 本局经过时间
+    camX: 0,              // 世界滚动距离
+    speed: SPEED0,
+    dist: 0,              // 米
+    coins: 0,
+    score: 0,
+
+    player: null,
+    platforms: [],
+    spikes: [],
+    coinList: [],
+    particles: [],
+    popups: [],
+
+    lastEnd: 0,           // 上一个平台右边界
+    lastY: BASE_Y,
+    nextId: 1,
+
+    jumpBuffer: 0,
+    dust: 0,
+    shake: 0,
+    flash: 0,
+    deadReason: "",
+    result: null,
+  };
+
+  /* ==================================================================
+     关卡生成（无限）
+     ================================================================== */
+  function resetWorld() {
+    G.platforms = [];
+    G.spikes = [];
+    G.coinList = [];
+    G.lastEnd = 0;
+    G.lastY = BASE_Y;
+
+    // 起跑台：够长，给玩家反应时间
+    G.platforms.push({ x: -400, w: 1100, y: BASE_Y });
+    G.lastEnd = 700;
+
+    // 后面预生成一段
+    while (G.lastEnd < W * 2.5) genNext();
+  }
+
+  // 下一块平台：坑宽与高度差都控制在"一次跳跃能够到"的范围内
+  function genNext() {
+    const rng = G.rng;
+    const diff = Math.min(1, G.camX / 24000);      // 0 → 1，约 24k 像素后拉满
+
+    // 坑宽：随难度变宽，但严格小于当前速度下的跳跃跨度
+    const jumpSpan = (2 * JUMP_V / GRAV) * G.speed;         // 同高度能飞多远
+    const maxGap = Math.min(jumpSpan * 0.62, 210 + diff * 70);
+    const gap = 70 + diff * 60 + rng() * (maxGap - (70 + diff * 60));
+
+    // 高度差：单跳最高 128px，这里限制在 ±80，永远够得着
+    let y = G.lastY + (rng() * 2 - 1) * (40 + diff * 42);
+    y = clamp(y, MIN_Y, MAX_Y);
+
+    // 上坡时坑要更小一点，否则容易撞到平台侧面
+    const up = y < G.lastY - 30;
+    const realGap = up ? Math.min(gap, 120) : gap;
+
+    const w = 190 + rng() * (300 - diff * 110);
+    const x = G.lastEnd + realGap;
+
+    G.platforms.push({ x: x, w: w, y: y });
+
+    // 尖刺：起点要避开"跳完坑的落点区"——坑越宽，落点越靠右
+    const lead = Math.min(170 + realGap, 270);
+    if (w > lead + 220 && rng() < 0.34 + diff * 0.32) {
+      const count = w > lead + 380 && rng() < 0.4 ? 2 : 1;
+      for (let i = 0; i < count; i++) {
+        const room = w - lead - 170 - i * 150;
+        if (room < 20) break;
+        const sx = x + lead + i * 150 + rng() * room;
+        if (sx + SPIKE_W > x + w - 90) continue;
+        G.spikes.push({ x: sx, y: y - SPIKE_H, w: SPIKE_W, h: SPIKE_H });
+      }
+    }
+
+    // 金币：贴着平台上方摆一串，或者横跨坑口（奖励跳跃）
+    if (rng() < 0.72) {
+      const n = 3 + ((rng() * 3) | 0);
+      const startX = rng() < 0.35 ? G.lastEnd - 20 : x + 60;
+      const arc = rng() < 0.55;
+      for (let i = 0; i < n; i++) {
+        const cx = startX + i * 46;
+        const cy = arc
+          ? y - 96 - Math.sin((i / Math.max(1, n - 1)) * Math.PI) * 62
+          : y - 92;
+        G.coinList.push({ x: cx, y: cy, taken: false, spin: rng() * 6.28 });
+      }
+    }
+
+    G.lastEnd = x + w;
+    G.lastY = y;
+  }
+
+  function ensureAhead() {
+    while (G.lastEnd < G.camX + W * 1.8) genNext();
+  }
+
+  function cullBehind() {
+    const edge = G.camX - 300;
+    if (G.platforms.length > 6) G.platforms = G.platforms.filter((p) => p.x + p.w > edge);
+    if (G.spikes.length > 4) G.spikes = G.spikes.filter((s) => s.x + s.w > edge);
+    if (G.coinList.length > 6) G.coinList = G.coinList.filter((c) => c.x > edge && !c.taken);
+  }
+
+  /* ==================================================================
+     开始一局
+     ================================================================== */
+  function start(seed) {
+    G.seed = seed === undefined ? (Date.now() % 2147483647) : seed;
+    G.rng = mulberry32(G.seed);
+
+    G.t = 0;
+    G.camX = 0;
+    G.speed = SPEED0;
+    G.dist = 0;
+    G.coins = 0;
+    G.score = 0;
+    G.particles = [];
+    G.popups = [];
+    G.jumpBuffer = 0;
+    G.shake = 0;
+    G.flash = 0;
+    G.deadReason = "";
+    G.result = null;
+    G.nextId = 1;
+
+    G.player = {
+      y: BASE_Y - PH / 2,
+      vy: 0,
+      onGround: true,
+      jumps: 0,
+      coyote: COYOTE,
+      runPhase: 0,
+      dead: false,
+      deadT: 0,
+    };
+
+    resetWorld();
+    G.state = "play";
+    hideAll();
+  }
+
+  /* ==================================================================
+     跳跃
+     ================================================================== */
+  function tryJump() {
+    const p = G.player;
+    if (!p || p.dead || G.state !== "play") return;
+
+    if (p.onGround || p.coyote > 0) {
+      p.vy = -JUMP_V;
+      p.onGround = false;
+      p.coyote = 0;
+      p.jumps = 1;
+      dustPuff(PX, p.y + PH / 2, 7);
+      G.jumpBuffer = 0;
+    } else if (p.jumps < 2) {
+      p.vy = -DOUBLE_V;
+      p.jumps = 2;
+      dustPuff(PX, p.y + PH / 2, 9);
+      G.jumpBuffer = 0;
+    } else {
+      G.jumpBuffer = BUFFER;          // 落地前提前按，落地立刻起跳
+    }
+  }
+
+  function releaseJump() {
+    const p = G.player;
+    if (!p || p.dead) return;
+    if (p.vy < -CUT_V) p.vy = -CUT_V;   // 松手 = 小跳
+  }
+
+  /* ==================================================================
+     特效
+     ================================================================== */
+  function dustPuff(x, y, n) {
+    for (let i = 0; i < n; i++) {
+      const life = 0.22 + Math.random() * 0.26;
+      G.particles.push({
+        x: x + (Math.random() - 0.5) * 22,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: -60 - Math.random() * 120,
+        vy: -Math.random() * 90,
+        r: 2 + Math.random() * 3.4,
+        life: life, max: life,
+        col: "#c9a98a",
+      });
+    }
+  }
+  function coinBurst(x, y) {
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 80 + Math.random() * 190;
+      const life = 0.26 + Math.random() * 0.24;
+      G.particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+        r: 1.8 + Math.random() * 2.4,
+        life: life, max: life,
+        col: "#ffd66b",
+      });
+    }
+    G.popups.push({ x: x, y: y, life: 0.7, max: 0.7, text: "+1" });
+  }
+
+  /* ==================================================================
+     主更新
+     ================================================================== */
+  function tick(dt) {
+    const p = G.player;
+    G.t += dt;
+
+    // 速度随距离爬升
+    G.speed = Math.min(SPEED_MAX, SPEED0 + G.t * ACCEL);
+
+    if (!p.dead) {
+      G.camX += G.speed * dt;
+      G.dist = Math.floor(G.camX / PX_PER_M);
+      ensureAhead();
+      cullBehind();
+    }
+
+    // 自动驾驶：提前看路，遇坑或遇刺就跳
+    if (G.autoPilot && !p.dead) autoPilot();
+
+    // 跳跃缓存
+    if (G.jumpBuffer > 0) G.jumpBuffer = Math.max(0, G.jumpBuffer - dt);
+
+    // 物理
+    p.vy += GRAV * dt;
+    const prevFeet = p.y + PH / 2;
+    p.y += p.vy * dt;
+    let feet = p.y + PH / 2;
+
+    if (p.vy >= 0) {
+      const land = platformUnder(playerWorldX(), prevFeet, feet);
+      if (land) {
+        p.y = land.y - PH / 2;
+        feet = land.y;
+        if (!p.onGround && p.vy > 260) {
+          dustPuff(PX, feet, 8);
+          G.flash = Math.min(1, p.vy / 900);
+        }
+        p.vy = 0;
+        p.onGround = true;
+        p.jumps = 0;
+        p.coyote = COYOTE;
+        if (G.jumpBuffer > 0) tryJump();
+      } else if (p.onGround) {
+        // 走出平台边缘
+        p.onGround = false;
+      }
+    }
+
+    if (p.onGround) {
+      p.runPhase += dt * (G.speed / 90);
+      p.coyote = COYOTE;
+      // 跑动扬尘
+      G.dust -= dt;
+      if (G.dust <= 0) {
+        G.dust = 0.09;
+        dustPuff(PX - 10, feet, 1);
+      }
+    } else {
+      p.coyote = Math.max(0, p.coyote - dt);
+    }
+
+    // 掉坑后撞到下一块平台的侧面：不能让它沉进地里
+    if (!p.dead && !p.onGround && p.vy > 60) {
+      for (const pf of G.platforms) {
+        const pwx2 = playerWorldX();
+        if (pwx2 < pf.x - 2 || pwx2 > pf.x + pf.w + 2) continue;
+        if (p.y + PH / 2 > pf.y + 8) { die("撞上平台侧面"); break; }
+      }
+    }
+
+    // 掉出屏幕
+    if (!p.dead && p.y - PH / 2 > H + 60) {
+      die("掉进坑里");
+    }
+
+    // 撞尖刺
+    if (!p.dead) {
+      const pwx = playerWorldX();
+      const box = { x: pwx - PW * 0.34, y: p.y - PH * 0.42, w: PW * 0.68, h: PH * 0.84 };
+      for (const s of G.spikes) {
+        if (s.x > box.x + box.w || s.x + s.w < box.x) continue;
+        if (s.y > box.y + box.h || s.y + s.h < box.y) continue;
+        die("撞上尖刺");
+        break;
+      }
+    }
+
+    // 吃金币（即使死了也不再吃）
+    if (!p.dead) {
+      const cwx = playerWorldX();
+      for (const c of G.coinList) {
+        if (c.taken) continue;
+        if (Math.abs(c.x - cwx) < COIN_R + PW * 0.5 &&
+            Math.abs(c.y - p.y) < COIN_R + PH * 0.5) {
+          c.taken = true;
+          G.coins += 1;
+          coinBurst(c.x - G.camX, c.y);      // 粒子用屏幕坐标
+        }
+      }
+    }
+
+    // 粒子
+    for (let i = 0; i < G.particles.length; i++) {
+      const pt = G.particles[i];
+      pt.life -= dt;
+      pt.vy += 900 * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+    }
+    G.particles = G.particles.filter((pt) => pt.life > 0);
+    if (G.particles.length > 160) G.particles.splice(0, G.particles.length - 160);
+
+    for (let i = 0; i < G.popups.length; i++) G.popups[i].life -= dt;
+    G.popups = G.popups.filter((x) => x.life > 0);
+
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+    if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 6);
+
+    // 死亡后停一会儿再结算
+    if (p.dead) {
+      p.deadT += dt;
+      p.vy += GRAV * dt * 0.6;
+      p.y += p.vy * dt;
+      if (p.deadT > 0.85) finish();
+    }
+  }
+
+  // 脚从 prevFeet 落到 feet 时，是否踩在某个平台上
+  // 注意：这里全部用【世界坐标】，玩家的世界横坐标是 camX + PX
+  function platformUnder(worldX, prevFeet, feet) {
+    for (let i = 0; i < G.platforms.length; i++) {
+      const p = G.platforms[i];
+      if (worldX < p.x - 4 || worldX > p.x + p.w + 4) continue;
+      if (prevFeet <= p.y + 2 && feet >= p.y) return p;
+    }
+    return null;
+  }
+  const playerWorldX = () => G.camX + PX;
+
+  function autoPilot() {
+    const p = G.player;
+    const pwx = playerWorldX();
+    const feet = p.y + PH / 2;
+
+    if (!p.onGround) return;                       // 空中不做决策，保住跳跃弧线
+
+    // ① 前方尖刺：贴到 80px 内才跳，跳早了会冲过头掉坑
+    for (const s of G.spikes) {
+      const dx = s.x - pwx;
+      if (dx > 30 && dx < 80 && Math.abs(s.y + s.h - feet) < 40) { tryJump(); return; }
+    }
+
+    // ② 平台边缘：最后一刻起跳
+    const cur = platformUnder(pwx, feet, feet + 2);
+    if (!cur) return;
+    const edge = cur.x + cur.w - pwx;
+    if (edge > 0 && edge < 46) {
+      const next = G.platforms.find((pf) => pf.x > cur.x + cur.w - 1);
+      if (next) tryJump();
+    }
+  }
+
+  function die(reason) {
+    const p = G.player;
+    if (p.dead) return;
+    p.dead = true;
+    p.deadT = 0;
+    p.vy = -280;
+    G.deadReason = reason;
+    G.shake = 12;
+    for (let i = 0; i < 14; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 120 + Math.random() * 260;
+      const life = 0.4 + Math.random() * 0.4;
+      G.particles.push({
+        x: PX, y: p.y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+        r: 2 + Math.random() * 3.4, life: life, max: life,
+        col: "#ff8a6b",
+      });
+    }
+  }
+
+  function finish() {
+    if (G.state === "over") return;
+    G.state = "over";
+
+    const dist = G.dist;
+    const score = dist * 2 + G.coins * 10;
+    const isNew = dist > save.bestDist;
+
+    if (dist > save.bestDist) save.bestDist = dist;
+    if (G.coins > save.bestCoins) save.bestCoins = G.coins;
+    save.plays += 1;
+    save.totalDist += dist;
+    persist();
+    renderRecord();
+
+    G.result = { dist: dist, coins: G.coins, score: score, isNew: isNew };
+
+    document.getElementById("resTitle").textContent = G.deadReason || "跑完了";
+    document.getElementById("resDist").textContent = String(dist);
+    document.getElementById("resSub").textContent =
+      (isNew ? "新纪录 · " : "") + "速度 " + Math.round(G.speed) + " px/s · 用时 " + G.t.toFixed(1) + "s";
+    document.getElementById("recBox").innerHTML =
+      isNew ? '<span class="newrec">新的最远纪录</span>' : "";
+    document.getElementById("rCoin").textContent = G.coins;
+    document.getElementById("rScore").textContent = score;
+    document.getElementById("rBest").textContent = save.bestDist;
+
+    document.getElementById("result").classList.add("show");
+  }
+
+  /* ==================================================================
+     绘制
+     ================================================================== */
+  const canvas = document.getElementById("cv");
+  const ctx = canvas.getContext("2d");
+  let dpr = 1;
+
+  function setupCanvas() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || W;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * (H / W) * dpr);
+    const k = canvas.width / W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  }
+
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  // 远山：用固定正弦叠加，滚动时循环取模，看起来无限延伸
+  function drawHills(offset, baseY, amp, color, step) {
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + step; x += step) {
+      const wx = x + offset;
+      const y = baseY
+        - Math.sin(wx * 0.0021) * amp
+        - Math.sin(wx * 0.0007 + 1.7) * amp * 0.55
+        - Math.sin(wx * 0.0053 + 3.1) * amp * 0.22;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawBg() {
+    // 天空
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#221236");
+    sky.addColorStop(0.42, "#4b2450");
+    sky.addColorStop(0.72, "#a1445a");
+    sky.addColorStop(1, "#e07a52");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // 太阳
+    const sunY = 320;
+    const sg = ctx.createRadialGradient(W * 0.72, sunY, 10, W * 0.72, sunY, 210);
+    sg.addColorStop(0, "rgba(255,214,150,.85)");
+    sg.addColorStop(0.28, "rgba(255,160,100,.45)");
+    sg.addColorStop(1, "rgba(255,120,90,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 0, W, H);
+
+    const disc = ctx.createRadialGradient(W * 0.72, sunY, 0, W * 0.72, sunY, 64);
+    disc.addColorStop(0, "rgba(255,246,214,.98)");
+    disc.addColorStop(0.62, "rgba(255,220,160,.92)");
+    disc.addColorStop(0.86, "rgba(255,186,120,.55)");
+    disc.addColorStop(1, "rgba(255,160,100,0)");
+    ctx.fillStyle = disc;
+    ctx.beginPath();
+    ctx.arc(W * 0.72, sunY, 64, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 视差远山（三层）
+    drawHills(G.camX * 0.06, 398, 66, "rgba(78,42,92,.78)", 26);
+    drawHills(G.camX * 0.14, 422, 50, "rgba(54,26,66,.86)", 22);
+    drawHills(G.camX * 0.30, 448, 32, "rgba(28,14,36,.92)", 18);
+
+    // 地平线雾气
+    const fog = ctx.createLinearGradient(0, H - 190, 0, H);
+    fog.addColorStop(0, "rgba(255,150,110,0)");
+    fog.addColorStop(1, "rgba(255,140,100,.14)");
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, H - 190, W, 190);
+
+    // 地面以下的深渊：坑洞才会读成"空的"
+    const voidG = ctx.createLinearGradient(0, 372, 0, H);
+    voidG.addColorStop(0, "rgba(4,1,8,0)");
+    voidG.addColorStop(0.38, "rgba(4,1,8,.92)");
+    voidG.addColorStop(1, "rgba(2,1,5,.99)");
+    ctx.fillStyle = voidG;
+    ctx.fillRect(0, 372, W, H - 372);
+  }
+
+  function drawPlatforms() {
+    for (const p of G.platforms) {
+      const x = p.x - G.camX;
+      if (x + p.w < -60 || x > W + 60) continue;
+
+      // 土层
+      const g = ctx.createLinearGradient(0, p.y, 0, p.y + 130);
+      g.addColorStop(0, "#5a3a66");
+      g.addColorStop(0.16, "#3d2648");
+      g.addColorStop(1, "#231430");
+      ctx.fillStyle = g;
+      ctx.fillRect(x, p.y, p.w, H - p.y + 20);
+
+      // 顶部亮边
+      ctx.fillStyle = "#ffb173";
+      ctx.fillRect(x, p.y - 3, p.w, 3);
+      ctx.fillStyle = "rgba(255,140,90,.35)";
+      ctx.fillRect(x, p.y, p.w, 2);
+
+      // 侧面阴影（竖直切面）
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      ctx.fillRect(x + p.w - 4, p.y, 4, H - p.y);
+
+      // 土里的碎石纹理
+      ctx.fillStyle = "rgba(255,190,140,.06)";
+      for (let i = 0; i < p.w; i += 46) {
+        const rx = x + i + ((p.x * 7) % 23);
+        if (rx > x + 6 && rx < x + p.w - 10) ctx.fillRect(rx, p.y + 16, 12, 3);
+      }
+    }
+  }
+
+  function drawSpikes() {
+    for (const s of G.spikes) {
+      const x = s.x - G.camX;
+      if (x + s.w < -40 || x > W + 40) continue;
+      const grd = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+      grd.addColorStop(0, "#ff9a8a");
+      grd.addColorStop(1, "#a83a48");
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(x, s.y + s.h);
+      ctx.lineTo(x + s.w / 2, s.y);
+      ctx.lineTo(x + s.w, s.y + s.h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,220,200,.55)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+
+  function drawCoins() {
+    const t = performance.now() / 1000;
+    for (const c of G.coinList) {
+      if (c.taken) continue;
+      const x = c.x - G.camX;
+      if (x < -40 || x > W + 40) continue;
+      const k = Math.abs(Math.cos(t * 3 + c.spin));       // 旋转的宽度系数
+      const rx = Math.max(2.5, COIN_R * (0.25 + 0.75 * k));
+
+      ctx.save();
+      ctx.shadowColor = "#ffcf5e";
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = "#ffd66b";
+      ctx.beginPath();
+      ctx.ellipse(x, c.y, rx, COIN_R, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255,247,220,.85)";
+      ctx.beginPath();
+      ctx.ellipse(x, c.y, rx * 0.45, COIN_R * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPlayer() {
+    const p = G.player;
+    if (!p) return;
+    const x = PX, y = p.y;
+    const run = p.runPhase;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // 影子
+    const pl = platformUnder(G.camX + PX, y, y + 400);
+    if (pl) {
+      const d = clamp((pl.y - y) / 200, 0, 1);
+      ctx.globalAlpha = 0.34 * (1 - d);
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.ellipse(0, pl.y - y, 20 * (1 - d * 0.4), 6 * (1 - d * 0.4), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (p.dead) {
+      ctx.rotate(clamp(p.deadT * 6, 0, 2.4));
+    }
+
+    // 腿
+    const swing = p.onGround ? Math.sin(run) * 10 : 6;
+    ctx.strokeStyle = "#ffe3c9";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4, 12);
+    ctx.lineTo(-4 + swing, 24);
+    ctx.moveTo(5, 12);
+    ctx.lineTo(5 - swing, 24);
+    ctx.stroke();
+
+    // 身体
+    const bodyG = ctx.createLinearGradient(0, -18, 0, 14);
+    bodyG.addColorStop(0, "#fff3e2");
+    bodyG.addColorStop(1, "#ffc79a");
+    ctx.fillStyle = bodyG;
+    roundRect(-11, -10, 22, 24, 9);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(44,20,54,.65)";
+    ctx.lineWidth = 2;
+    roundRect(-11, -10, 22, 24, 9);
+    ctx.stroke();
+
+    // 围巾
+    const wave = Math.sin(run * 0.9) * 6;
+    ctx.fillStyle = "#ff5f7e";
+    ctx.beginPath();
+    ctx.moveTo(-6, -8);
+    ctx.quadraticCurveTo(-26, -6 + wave, -38, 4 + wave * 1.4);
+    ctx.quadraticCurveTo(-24, 2 + wave, -6, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // 头
+    ctx.fillStyle = "#fff8ee";
+    ctx.beginPath();
+    ctx.arc(0, -18, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(44,20,54,.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -18, 11, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 眼睛
+    ctx.fillStyle = "#2a1630";
+    ctx.beginPath();
+    ctx.arc(4, -19, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (const pt of G.particles) {
+      const a = pt.life / pt.max;
+      ctx.fillStyle = pt.col;
+      ctx.globalAlpha = a * 0.9;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r * a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const pp of G.popups) {
+      const k = 1 - pp.life / pp.max;
+      ctx.globalAlpha = Math.max(0, 1 - k * 1.2);
+      ctx.fillStyle = "#ffe9a8";
+      ctx.font = "800 16px 'Bahnschrift', ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(pp.text, pp.x, pp.y - k * 34);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHud() {
+    // 距离
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.55)";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#fff3e0";
+    ctx.font = "800 46px 'Bahnschrift', 'DIN Alternate', ui-monospace, monospace";
+    ctx.fillText(String(G.dist), 40, 74);
+    ctx.fillStyle = "rgba(255,225,200,.62)";
+    ctx.font = "700 12px 'Bahnschrift', ui-monospace, monospace";
+    ctx.fillText("M", 40 + ctx.measureText(String(G.dist)).width + 46, 72);
+    ctx.restore();
+
+    // 金币
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.5)";
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#ffd66b";
+    ctx.beginPath();
+    ctx.arc(52, 108, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,247,220,.9)";
+    ctx.beginPath();
+    ctx.arc(52, 108, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#fff3e0";
+    ctx.font = "700 20px 'Bahnschrift', ui-monospace, monospace";
+    ctx.fillText("× " + G.coins, 68, 115);
+    ctx.restore();
+
+    // 最远纪录
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(255,225,200,.42)";
+    ctx.font = "700 11px 'Bahnschrift', ui-monospace, monospace";
+    ctx.fillText("BEST " + save.bestDist, W - 40, 46);
+
+    // 速度条
+    const sp = (G.speed - SPEED0) / (SPEED_MAX - SPEED0);
+    const bw = 150, bx = W - 40 - bw, by = 58;
+    ctx.fillStyle = "rgba(255,255,255,.14)";
+    roundRect(bx, by, bw, 4, 2);
+    ctx.fill();
+    const bg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    bg.addColorStop(0, "#ffd66b");
+    bg.addColorStop(1, "#ff6b8a");
+    ctx.fillStyle = bg;
+    roundRect(bx, by, Math.max(4, bw * clamp(sp, 0, 1)), 4, 2);
+    ctx.fill();
+  }
+
+  function render() {
+    ctx.save();
+    if (G.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+    }
+
+    drawBg();
+    drawPlatforms();
+    drawSpikes();
+    drawCoins();
+    drawParticles();
+    drawPlayer();
+    drawHud();
+
+    // 落地闪光
+    if (G.flash > 0.02) {
+      ctx.fillStyle = "rgba(255,220,180," + (G.flash * 0.12).toFixed(3) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.restore();
+  }
+
+  /* ==================================================================
+     主循环
+     ================================================================== */
+  let lastMs = 0;
+  function loop(nowMs) {
+    if (!lastMs) lastMs = nowMs;
+    let dt = (nowMs - lastMs) / 1000;
+    lastMs = nowMs;
+    if (!(dt > 0)) dt = 1 / 60;
+    dt = Math.min(dt, 1 / 30);
+
+    try {
+      if (G.state === "play") tick(dt);
+      render();
+    } catch (err) {
+      if (!loop.warned) { loop.warned = true; console.error("[无尽跑酷] 运行时错误：", err); }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ==================================================================
+     界面
+     ================================================================== */
+  function hideAll() {
+    const hint = document.getElementById("hint");
+    if (hint) hint.style.display = "none";
+    document.getElementById("menu").classList.remove("show");
+    document.getElementById("pause").classList.remove("show");
+    document.getElementById("result").classList.remove("show");
+  }
+  function showMenu() {
+    G.state = "menu";
+    hideAll();
+    document.getElementById("menu").classList.add("show");
+    const hint = document.getElementById("hint");
+    if (hint) hint.style.display = "";
+    renderRecord();
+  }
+  function doPause() {
+    if (G.state !== "play") return;
+    G.state = "paused";
+    document.getElementById("pause").classList.add("show");
+  }
+  function doResume() {
+    if (G.state !== "paused") return;
+    G.state = "play";
+    document.getElementById("pause").classList.remove("show");
+  }
+
+  document.getElementById("btnStart").addEventListener("click", () => start());
+  document.getElementById("btnAgain").addEventListener("click", () => start());
+  document.getElementById("btnBack").addEventListener("click", showMenu);
+  document.getElementById("btnResume").addEventListener("click", doResume);
+  document.getElementById("btnRestart").addEventListener("click", () => start());
+  document.getElementById("btnQuit").addEventListener("click", showMenu);
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if ([" ", "arrowup", "w"].includes(k)) e.preventDefault();
+    if (e.repeat) return;
+
+    if (k === "p" || k === "escape") {
+      if (G.state === "play") doPause();
+      else if (G.state === "paused") doResume();
+      return;
+    }
+    if (k === "r" && G.state !== "menu") { start(); return; }
+    if (k === " " || k === "arrowup" || k === "w") {
+      if (G.state === "play") tryJump();
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === " " || k === "arrowup" || k === "w") releaseJump();
+  });
+
+  canvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    if (G.state === "play") tryJump();
+  });
+  window.addEventListener("pointerup", () => releaseJump());
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  window.addEventListener("resize", () => { setupCanvas(); render(); });
+  window.addEventListener("blur", () => { if (G.state === "play") doPause(); });
+
+  /* ==================================================================
+     启动
+     ================================================================== */
+  setupCanvas();
+  renderRecord();
+  // 菜单背后先放一个静态世界当背景
+  G.rng = mulberry32(20241127);
+  G.player = { y: BASE_Y - PH / 2, vy: 0, onGround: true, jumps: 0, coyote: 0, runPhase: 0, dead: false, deadT: 0 };
+  resetWorld();
+  requestAnimationFrame(loop);
+
+  // 测试 / 截图钩子
+  globalThis.__run = {
+    G, W, H, PX, PW, PH, BASE_Y, GRAV, JUMP_V, DOUBLE_V, SPEED0, SPEED_MAX, PX_PER_M,
+    start, tick, tryJump, releaseJump, render, setupCanvas, finish, die,
+    platformUnder, genNext, ensureAhead, resetWorld,
+    setAuto: (v) => { G.autoPilot = !!v; },
+  };
+})();
+</script>
+</body>
+</html>

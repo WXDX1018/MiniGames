@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>节奏光点 · Tap Rhythm</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 720px at 50% -14%, #201a3d 0%, transparent 58%),
+      radial-gradient(1000px 700px at 50% 118%, #07232e 0%, transparent 55%),
+      #06070c;
+    color: #e8eefc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; user-select: none;
+  }
+
+  .stage {
+    position: relative;
+    width: min(95vw, 118vh);
+    aspect-ratio: 880 / 620;
+    max-height: 96vh;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #05060a;
+    box-shadow:
+      0 34px 92px rgba(0,0,0,.76),
+      0 0 0 1px rgba(120,180,255,.10),
+      0 0 120px rgba(110,90,255,.16);
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: none; }
+
+  /* ---------- 浮层 ---------- */
+  .veil {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 26px 30px;
+    background: linear-gradient(180deg, rgba(6,8,14,.95), rgba(8,10,18,.98));
+    backdrop-filter: blur(6px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .28s ease;
+    text-align: center;
+  }
+  .veil.show { opacity: 1; pointer-events: auto; }
+
+  .logo-cn {
+    font-size: 36px; font-weight: 800; letter-spacing: 7px;
+    background: linear-gradient(100deg, #7df0ff 6%, #b98cff 48%, #ff7fb8 94%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 24px rgba(140,110,255,.45));
+  }
+  .logo-en { margin-top: 8px; font-size: 9.5px; letter-spacing: 8px; color: #5d6c8c; }
+  .lead { margin-top: 16px; font-size: 11.5px; line-height: 2; color: #7b8aac; letter-spacing: .8px; }
+
+  .seg {
+    display: flex; gap: 6px; margin-top: 22px;
+    padding: 5px; border-radius: 12px;
+    background: #0b0f19; border: 1px solid #1b2436;
+  }
+  .seg button {
+    border: 0; cursor: pointer; background: transparent;
+    color: #7183a4; font-size: 12px; font-family: inherit;
+    padding: 9px 20px; border-radius: 8px; letter-spacing: 1px;
+    transition: all .18s;
+  }
+  .seg button:hover { color: #b8c8e4; }
+  .seg button.active {
+    background: linear-gradient(180deg, #24314c, #172035);
+    color: #e9f3ff;
+    box-shadow: 0 0 0 1px rgba(110,190,255,.28), 0 4px 14px rgba(60,130,220,.22);
+  }
+  .seg button small { display: block; font-size: 8.5px; letter-spacing: 1.5px; color: #4f5f7d; margin-top: 3px; }
+  .seg button.active small { color: #7fa6d8; }
+
+  .calib { margin-top: 18px; width: 100%; max-width: 320px; }
+  .calib-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 10.5px; color: #64748f; letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .calib-row b { color: #9fc4ec; font-family: "Bahnschrift", ui-monospace, monospace; font-size: 12px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 3px;
+    background: linear-gradient(90deg, #2a3a55, #1a2336); outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: linear-gradient(180deg, #8ce6ff, #4a9fe0);
+    box-shadow: 0 0 12px rgba(90,200,255,.7); cursor: pointer;
+  }
+
+  .big {
+    margin-top: 22px; border: 0; cursor: pointer;
+    padding: 14px 48px; border-radius: 13px;
+    font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 4px;
+    color: #04121a;
+    background: linear-gradient(100deg, #7df0ff, #9d8bff 55%, #ff86bb);
+    box-shadow: 0 10px 30px rgba(110,140,255,.34), inset 0 1px 0 rgba(255,255,255,.5);
+    transition: transform .15s, box-shadow .2s;
+  }
+  .big:hover { transform: translateY(-1px); box-shadow: 0 14px 38px rgba(120,150,255,.45); }
+  .big:active { transform: translateY(1px) scale(.99); }
+
+  .keys { margin-top: 20px; font-size: 10px; line-height: 2.1; color: #5b6b89; letter-spacing: 1px; }
+  .keys kbd {
+    display: inline-block; min-width: 19px; padding: 1px 5px;
+    border-radius: 5px; background: #141b29; border: 1px solid #26324a;
+    border-bottom-width: 2px; color: #a6bad8; font-family: inherit; font-size: 9.5px;
+  }
+  .record { margin-top: 16px; font-size: 10px; letter-spacing: 1px; color: #5f6f8e; }
+  .record b { color: #a9c6e8; font-family: "Bahnschrift", ui-monospace, monospace; }
+
+  /* ---------- 结算 ---------- */
+  .rank {
+    margin-top: 10px; font-size: 72px; font-weight: 800; line-height: 1;
+    font-family: "Bahnschrift", "DIN Alternate", ui-monospace, monospace;
+    background-image: linear-gradient(180deg, #fff, #8fd8ff 55%, #7a6bff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 26px rgba(120,170,255,.5));
+  }
+  .rank.SS {
+    background-image: linear-gradient(180deg,#fff8c8,#ffd45e 50%,#ff9a3c);
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(255,190,80,.6));
+  }
+  .rank.D {
+    background-image: linear-gradient(180deg,#c8d2e2,#6b7a93);
+    -webkit-background-clip: text; background-clip: text;
+    filter: none;
+  }
+  .res-title { font-size: 16px; letter-spacing: 3px; color: #dfe9ff; }
+  .res-sub { margin-top: 6px; font-size: 11px; color: #6d7d9c; letter-spacing: 1.5px; }
+  .fc {
+    display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 20px;
+    font-size: 9.5px; letter-spacing: 2px;
+    color: #0a1a12; background: linear-gradient(100deg,#7dffb8,#4ce0c0);
+    box-shadow: 0 0 18px rgba(90,240,190,.45);
+  }
+  .grid2 {
+    margin-top: 16px; width: 100%; max-width: 420px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px;
+  }
+  .grid2 div {
+    display: flex; justify-content: space-between;
+    font-size: 11px; letter-spacing: 1px; color: #6f809f;
+    padding: 5px 0; border-bottom: 1px solid #151d2c;
+  }
+  .grid2 span { color: #cfdcf2; font-family: "Bahnschrift", ui-monospace, monospace; }
+  .grid2 .pn { color: #7df0ff; }
+  .grid2 .gr { color: #b28cff; }
+  .grid2 .gd { color: #ffbe5c; }
+  .grid2 .ms { color: #ff6b83; }
+  .row-btn { display: flex; gap: 12px; margin-top: 22px; }
+  .ghost {
+    border: 1px solid #26324a; background: #0e1421; cursor: pointer;
+    color: #93a6c4; font-family: inherit; font-size: 12px; letter-spacing: 2px;
+    padding: 12px 26px; border-radius: 11px; transition: all .18s;
+  }
+  .ghost:hover { border-color: #3a4d6e; color: #cfdcf2; background: #131b2b; }
+
+  .hint-tap {
+    position: absolute; left: 0; right: 0; bottom: 8px;
+    text-align: center; font-size: 9px; letter-spacing: 2px;
+    color: rgba(150,178,215,.35); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <canvas id="cv"></canvas>
+
+  <div class="veil show" id="menu">
+    <div class="logo-cn">节奏光点</div>
+    <div class="logo-en">TAP RHYTHM</div>
+    <div class="lead">
+      圆圈缩小到外环时，用鼠标点它 · 长条要按住不放<br>
+      只用鼠标就能玩，曲子与谱面同源
+    </div>
+
+    <div class="seg" id="seg">
+      <button data-d="easy">简单<small>稀疏</small></button>
+      <button data-d="normal" class="active">普通<small>标准</small></button>
+      <button data-d="hard">困难<small>密集</small></button>
+    </div>
+
+    <div class="calib">
+      <div class="calib-row"><span>延迟补偿</span><b id="offVal">0 ms</b></div>
+      <input type="range" id="offRange" min="-150" max="150" step="5" value="0">
+    </div>
+
+    <button class="big" id="btnStart">开始演奏</button>
+
+    <div class="keys">
+      移动鼠标对准 · 左键点击命中 · 按住长条<br>
+      <kbd>P</kbd> 暂停 · <kbd>R</kbd> 重开 · <kbd>A</kbd> 自动演示
+    </div>
+
+    <div class="record" id="record">最佳 — · 全连 — 次</div>
+  </div>
+
+  <div class="veil" id="pause">
+    <div class="res-title">已暂停</div>
+    <div class="res-sub" id="pauseSub">按 P 继续</div>
+    <div class="row-btn">
+      <button class="ghost" id="btnResume">继续</button>
+      <button class="ghost" id="btnRestart">重开</button>
+      <button class="ghost" id="btnQuit">退出</button>
+    </div>
+  </div>
+
+  <div class="veil" id="result">
+    <div class="rank" id="rank">S</div>
+    <div class="res-title" id="resTitle">演奏结束</div>
+    <div class="res-sub" id="resSub">—</div>
+    <div id="fcBox"></div>
+    <div class="grid2">
+      <div>得分 <span id="rScore">0</span></div>
+      <div>准度 <span id="rAcc">0%</span></div>
+      <div class="pn">PERFECT <span id="rP">0</span></div>
+      <div class="gr">GREAT <span id="rG">0</span></div>
+      <div class="gd">GOOD <span id="rD">0</span></div>
+      <div class="ms">MISS <span id="rM">0</span></div>
+      <div>最大连击 <span id="rC">0</span></div>
+      <div>总音符 <span id="rT">0</span></div>
+    </div>
+    <div class="row-btn">
+      <button class="big" id="btnAgain" style="margin:0">再来一局</button>
+      <button class="ghost" id="btnBack">返回</button>
+    </div>
+  </div>
+
+  <div class="hint-tap" id="hintTap">长条：按下后不要松手，直到缩到中心</div>
+</div>
+
+<script src="../common/help.js" data-game="tap"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* ==================================================================
+     常量
+     ================================================================== */
+  const W = 880, H = 620;
+  const FIELD = { x0: 100, y0: 142, x1: 780, y1: 546 };
+  const R = 54;                              // 判定圈半径
+  const HIT_TOL = R * 1.25;                  // 点击容差
+
+  const BPM = 128;
+  const BEAT = 60 / BPM;                     // 0.46875s
+  const BAR = BEAT * 4;
+  const BARS = 32;
+  const SONG_LEN = BARS * BAR;               // 60s
+
+  const COLORS = ["#4de2ff", "#b06bff", "#ff5c9e", "#ffb03a", "#6bffc4"];
+
+  const WIN = { perfect: 0.045, great: 0.092, good: 0.135, miss: 0.185 };
+  const VAL = { perfect: 300, great: 100, good: 50, miss: 0 };
+
+  const DIFF = {
+    easy:   { label: "简单", sub: 2, density: 0.40, hold: 0.10, ar: 1.35, minJump: 70,  maxJump: 210, seed: 2207 },
+    normal: { label: "普通", sub: 2, density: 0.70, hold: 0.16, ar: 1.15, minJump: 110, maxJump: 300, seed: 5501 },
+    hard:   { label: "困难", sub: 2, density: 0.92, hold: 0.18, ar: 0.95, minJump: 150, maxJump: 350, seed: 8813 },
+  };
+
+  /* ==================================================================
+     存档
+     ================================================================== */
+  const SAVE_KEY = "mg_tap_v1";
+  const save = (() => {
+    try {
+      const o = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      const b = o.best || {};
+      const fix = (x) => (x && typeof x.score === "number"
+        ? { score: x.score | 0, acc: +x.acc || 0, rank: String(x.rank || "-") } : null);
+      return {
+        easy: fix(b.easy), normal: fix(b.normal), hard: fix(b.hard),
+        fc: o.fc | 0, plays: o.plays | 0,
+        offset: typeof o.offset === "number" ? o.offset : 0,
+      };
+    } catch (e) {
+      return { easy: null, normal: null, hard: null, fc: 0, plays: 0, offset: 0 };
+    }
+  })();
+  function persist() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 忽略 */ }
+  }
+  function renderRecord() {
+    const el = document.getElementById("record");
+    if (!el) return;
+    const b = save[G.diff];
+    el.innerHTML = b
+      ? "最佳 <b>" + b.score.toLocaleString() + "</b> · 评级 <b>" + b.rank +
+        "</b> · 准度 <b>" + b.acc.toFixed(1) + "%</b> · 全连 <b>" + save.fc + "</b> 次"
+      : "最佳 — · 全连 <b>" + save.fc + "</b> 次";
+  }
+
+  /* ==================================================================
+     音频（合成，无素材）
+     ================================================================== */
+  const A = { ctx: null, master: null, noise: null, ok: false };
+
+  function initAudio() {
+    if (A.ctx) return A.ok;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      const ctx = new AC();
+      const master = ctx.createGain();
+      master.gain.value = 0.85;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.knee.value = 22;
+      comp.ratio.value = 5;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+
+      const len = Math.floor(ctx.sampleRate * 0.6);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      A.ctx = ctx; A.master = master; A.noise = buf; A.ok = true;
+      return true;
+    } catch (e) { A.ok = false; return false; }
+  }
+
+  function env(g, t, peak, atk, dec) {
+    const p = Math.max(0.0004, peak);
+    g.gain.setValueAtTime(0.0004, t);
+    g.gain.exponentialRampToValueAtTime(p, t + atk);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + atk + dec);
+  }
+
+  function sKick(t) {
+    const { ctx, master } = A;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(146, t);
+    o.frequency.exponentialRampToValueAtTime(44, t + 0.15);
+    o.connect(g); g.connect(master);
+    env(g, t, 0.95, 0.004, 0.21);
+    o.start(t); o.stop(t + 0.3);
+  }
+  function sSnare(t, v) {
+    const { ctx, master } = A;
+    const s = ctx.createBufferSource();
+    s.buffer = A.noise;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 1400;
+    const g = ctx.createGain();
+    s.connect(hp); hp.connect(g); g.connect(master);
+    env(g, t, 0.28 * (v || 1), 0.002, 0.11);
+    s.start(t); s.stop(t + 0.18);
+
+    const o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(188, t);
+    o.connect(og); og.connect(master);
+    env(og, t, 0.15 * (v || 1), 0.002, 0.07);
+    o.start(t); o.stop(t + 0.12);
+  }
+  function sHat(t, v) {
+    const { ctx, master } = A;
+    const s = ctx.createBufferSource();
+    s.buffer = A.noise;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 8200;
+    const g = ctx.createGain();
+    s.connect(hp); hp.connect(g); g.connect(master);
+    env(g, t, 0.08 * (v || 1), 0.001, 0.033);
+    s.start(t); s.stop(t + 0.07);
+  }
+  function sBass(t, f, dur) {
+    const { ctx, master } = A;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    o.type = "sawtooth"; o.frequency.value = f;
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(700, t);
+    lp.frequency.exponentialRampToValueAtTime(230, t + dur);
+    o.connect(lp); lp.connect(g); g.connect(master);
+    env(g, t, 0.2, 0.008, dur);
+    o.start(t); o.stop(t + dur + 0.06);
+  }
+  function sArp(t, f) {
+    const { ctx, master } = A;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    o.type = "square"; o.frequency.value = f;
+    lp.type = "lowpass"; lp.frequency.value = 2600;
+    o.connect(lp); lp.connect(g); g.connect(master);
+    env(g, t, 0.05, 0.003, 0.09);
+    o.start(t); o.stop(t + 0.15);
+  }
+  function sLead(t, f, dur) {
+    const { ctx, master } = A;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    const lp = ctx.createBiquadFilter();
+    o.type = "triangle"; o.frequency.value = f;
+    lp.type = "lowpass"; lp.frequency.value = 3400;
+    o.connect(lp); lp.connect(g); g.connect(master);
+    env(g, t, 0.12, 0.012, dur);
+    o.start(t); o.stop(t + dur + 0.08);
+  }
+
+  function playEvent(ev, when) {
+    switch (ev.k) {
+      case "kick":  sKick(when); break;
+      case "snare": sSnare(when, ev.v); break;
+      case "hat":   sHat(when, ev.v); break;
+      case "bass":  sBass(when, ev.f, ev.d); break;
+      case "arp":   sArp(when, ev.f); break;
+      case "lead":  sLead(when, ev.f, ev.d); break;
+    }
+  }
+
+  /* ==================================================================
+     时钟
+     ================================================================== */
+  const Clock = {
+    startT: 0, manual: null, paused: false, pauseAt: 0, pausedSong: 0,
+    raw() { return A.ok ? A.ctx.currentTime : performance.now() / 1000; },
+    begin(lead) {
+      const pre = lead === undefined ? 1.1 : lead;
+      this.startT = this.raw() + pre;
+      this.paused = false;
+      this.pausedSong = -pre;
+    },
+    now() {
+      if (this.manual !== null) return this.manual;
+      if (this.paused) return this.pausedSong;
+      return this.raw() - this.startT;
+    },
+    pause() {
+      if (this.paused) return;
+      this.pausedSong = this.raw() - this.startT;
+      this.pauseAt = this.raw();
+      this.paused = true;
+      if (A.ok) { try { A.ctx.suspend(); } catch (e) { /* 忽略 */ } }
+    },
+    resume() {
+      if (!this.paused) return;
+      const adv = Math.max(0, this.raw() - this.pauseAt);
+      this.startT += adv;
+      this.paused = false;
+      if (A.ok) { try { A.ctx.resume(); } catch (e) { /* 忽略 */ } }
+    },
+  };
+
+  /* ==================================================================
+     曲谱
+     ================================================================== */
+  function sectionOf(bar) {
+    if (bar < 4) return "intro";
+    if (bar < 12) return "A";
+    if (bar < 20) return "B";
+    if (bar < 24) return "break";
+    if (bar < 30) return "A2";
+    return "outro";
+  }
+  const SECT = {
+    intro: { dMul: 0.28, sub: 2 },
+    A:     { dMul: 1.00, sub: 0 },
+    B:     { dMul: 1.12, sub: 0 },
+    break: { dMul: 0.42, sub: 1 },
+    A2:    { dMul: 1.18, sub: 0 },
+    outro: { dMul: 0.62, sub: 1 },
+  };
+
+  function buildMusic() {
+    const m = [];
+    const ROOTS = [110.00, 98.00, 130.81, 87.31];      // A G C F
+    for (let bar = 0; bar < BARS; bar++) {
+      const t0 = bar * BAR;
+      const root = ROOTS[bar % 4];
+      const sect = sectionOf(bar);
+      const busy = sect !== "break" && sect !== "intro";
+
+      for (let b = 0; b < 4; b++) {
+        if (b % 2 === 0) m.push({ t: t0 + b * BEAT, k: "kick" });
+        else m.push({ t: t0 + b * BEAT, k: "snare", v: 1 });
+      }
+      if (busy) {
+        m.push({ t: t0 + 2.75 * BEAT, k: "kick" });
+        m.push({ t: t0 + 3.5 * BEAT, k: "kick" });
+      }
+
+      for (let i = 0; i < 8; i++) {
+        m.push({ t: t0 + i * BEAT / 2, k: "hat", v: i % 2 ? 0.55 : 1 });
+      }
+      for (let i = 0; i < 8; i++) {
+        const oct = i % 4 === 3 ? 2 : 1;
+        m.push({ t: t0 + i * BEAT / 2, k: "bass", f: root * oct, d: BEAT / 2 * 0.8 });
+      }
+      if (busy) {
+        const tones = [2, 2.5, 3, 4];
+        for (let i = 0; i < 16; i++) {
+          m.push({ t: t0 + i * BEAT / 4, k: "arp", f: root * tones[i % 4] });
+        }
+      }
+      if (sect === "B" || sect === "A2") {
+        const mel = [1.5, 1.875, 2.25, 1.875];
+        for (let b = 0; b < 4; b++) {
+          m.push({ t: t0 + b * BEAT, k: "lead", f: root * 2 * mel[(bar + b) % 4], d: BEAT * 0.5 });
+        }
+      }
+    }
+    m.sort((a, b) => a.t - b.t);
+    return m;
+  }
+
+  /* ==================================================================
+     谱面：时间网格 + 屏幕位置
+     ================================================================== */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function genChart(diffName) {
+    const d = DIFF[diffName] || DIFF.normal;
+    const rnd = mulberry32(d.seed);
+    const out = [];
+    let last = null;
+    let lastT = -9;
+    let num = 0;
+
+    // 在场地内挑一个"离上一个不远不近"的位置，保证鼠标能顺畅滑过去
+    function pickPos() {
+      for (let i = 0; i < 26; i++) {
+        const x = FIELD.x0 + R + rnd() * (FIELD.x1 - FIELD.x0 - R * 2);
+        const y = FIELD.y0 + R + rnd() * (FIELD.y1 - FIELD.y0 - R * 2);
+        if (!last) return { x: x, y: y };
+        const dist = Math.hypot(x - last.x, y - last.y);
+        if (dist < d.minJump || dist > d.maxJump) continue;
+        // 别和上一个点靠太近地叠着
+        if (dist < R * 2.25) continue;
+        return { x: x, y: y };
+      }
+      // 兜底：绕上一个点转个角度
+      const ang = rnd() * Math.PI * 2;
+      const dist = (d.minJump + d.maxJump) / 2;
+      let x = (last ? last.x : W / 2) + Math.cos(ang) * dist;
+      let y = (last ? last.y : H / 2) + Math.sin(ang) * dist;
+      x = Math.max(FIELD.x0 + R, Math.min(FIELD.x1 - R, x));
+      y = Math.max(FIELD.y0 + R, Math.min(FIELD.y1 - R, y));
+      return { x: x, y: y };
+    }
+
+    for (let bar = 0; bar < BARS; bar++) {
+      const sect = sectionOf(bar);
+      // 每 8 小节留一个换气小节
+      if (bar % 8 === 7 && sect !== "A2" && rnd() < 0.5) continue;
+
+      const s = SECT[sect];
+      const sub = s.sub || d.sub;
+      const steps = sub * 4;
+      const dens = Math.min(0.92, d.density * s.dMul);
+
+      for (let i = 0; i < steps; i++) {
+        const t = bar * BAR + i * (BEAT / sub);
+        if (rnd() > dens) continue;
+        if (t < BEAT * 2) continue;                 // 开局留白
+        if (t > SONG_LEN - BEAT * 2) continue;      // 结尾留白
+        if (t - lastT < 0.13) continue;             // 鼠标跟不上更快的连续点击
+
+        const pos = pickPos();
+        const hold = rnd() < d.hold * (sect === "A2" || sect === "B" ? 1.3 : 1) ? BEAT * 1.5 : 0;
+
+        out.push({
+          t: t, x: pos.x, y: pos.y,
+          hold: hold,
+          num: (num % 9) + 1,
+          color: COLORS[num % COLORS.length],
+          state: "idle",         // idle | holding | done
+          grade: null,
+          judged: false,
+          pressedAt: 0,
+        });
+        num++;
+        last = pos;
+        lastT = t;
+      }
+    }
+
+    out.sort((a, b) => a.t - b.t);
+    return out;
+  }
+
+  /* ==================================================================
+     状态
+     ================================================================== */
+  const G = {
+    state: "menu",
+    diff: "normal",
+    notes: [], total: 0, next: 0,
+    score: 0, combo: 0, maxCombo: 0,
+    counts: { perfect: 0, great: 0, good: 0, miss: 0 },
+    offset: (save.offset | 0) / 1000,
+    auto: false,
+    songT: -1.1,
+    bursts: [],
+    shake: 0,
+    cursor: { x: W / 2, y: H / 2, click: 0, down: false },
+    holding: null,
+    judgeMsg: null,
+    music: [], schedPtr: 0,
+    result: null,
+    startedAt: 0,
+  };
+
+  /* ==================================================================
+     画布
+     ================================================================== */
+  const canvas = document.getElementById("cv");
+  const ctx = canvas.getContext("2d");
+  let dpr = 1;
+
+  function setupCanvas() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const rect = canvas.getBoundingClientRect();
+    const w = rect.width || W;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * (H / W) * dpr);
+    const k = canvas.width / W;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+  }
+
+  /* ==================================================================
+     流程
+     ================================================================== */
+  function start(diffName) {
+    if (diffName) G.diff = diffName;
+    initAudio();
+    if (A.ok && A.ctx.state === "suspended") {
+      try { A.ctx.resume(); } catch (e) { /* 忽略 */ }
+    }
+
+    G.notes = genChart(G.diff);
+    G.total = G.notes.length;
+    G.next = 0;
+    G.score = 0;
+    G.combo = 0;
+    G.maxCombo = 0;
+    G.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+    G.bursts = [];
+    G.shake = 0;
+    G.holding = null;
+    G.judgeMsg = null;
+    G.result = null;
+    G.state = "play";
+
+    G.music = A.ok ? buildMusic() : [];
+    G.schedPtr = 0;
+
+    Clock.manual = null;
+    Clock.begin(1.1);
+    G.songT = -1.1;
+    G.startedAt = performance.now();
+
+    hideAll();
+  }
+
+  function pumpAudio() {
+    if (!A.ok || Clock.manual !== null) return;
+    const now = Clock.now();
+    const horizon = now + 0.28;
+    while (G.schedPtr < G.music.length && G.music[G.schedPtr].t < horizon) {
+      const ev = G.music[G.schedPtr++];
+      if (ev.t < now - 0.06) continue;
+      playEvent(ev, Clock.startT + ev.t);
+    }
+  }
+
+  function tick(dt) {
+    let songNow = Clock.now();
+    if (A.ok && songNow < -0.6 && performance.now() - G.startedAt > 2600) {
+      A.ok = false;
+      Clock.startT = performance.now() / 1000 - songNow;
+      songNow = Clock.now();
+    }
+    G.songT = songNow;
+    pumpAudio();
+
+    // 自动演示：到点就把圆周按下去，长条一直按到结束
+    if (G.auto) {
+      for (let i = G.next; i < G.notes.length; i++) {
+        const n = G.notes[i];
+        if (n.judged) continue;
+        if (n.t > G.songT) break;
+        if (n.hold > 0) {
+          if (n.state === "idle") { n.state = "holding"; G.holding = n; }
+          if (G.songT >= n.t + n.hold) completeHold(n);
+        } else {
+          judgeNote(i, 0);
+        }
+      }
+    }
+
+    while (G.next < G.notes.length && G.notes[G.next].judged) G.next++;
+
+    // 漏打
+    const judgeT = G.songT - G.offset;
+    for (let i = G.next; i < G.notes.length; i++) {
+      const n = G.notes[i];
+      if (n.judged) continue;
+      if (n.t >= judgeT - WIN.miss) break;
+      // 正在按住的长条起点早就过了，但它还没结束，不能算漏打
+      if (n.state === "holding") continue;
+      missNote(i);
+    }
+
+    // 长条自然结束
+    for (let i = G.next; i < G.notes.length; i++) {
+      const n = G.notes[i];
+      if (n.state === "holding" && G.songT >= n.t + n.hold) completeHold(n);
+    }
+
+    // 特效
+    for (let i = 0; i < G.bursts.length; i++) {
+      const b = G.bursts[i];
+      b.life -= dt;
+      if (b.life <= 0) { b.dead = true; continue; }
+      for (let j = 0; j < b.parts.length; j++) {
+        const pt = b.parts[j];
+        if (pt.life <= 0) continue;
+        pt.life -= dt;
+        pt.vy += 680 * dt;
+        pt.vx *= 1 - 2.8 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+      }
+    }
+    G.bursts = G.bursts.filter((b) => !b.dead);
+    if (G.bursts.length > 18) G.bursts.splice(0, G.bursts.length - 18);
+    if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 34);
+    if (G.cursor.click > 0) G.cursor.click = Math.max(0, G.cursor.click - dt * 4.2);
+    if (G.judgeMsg) {
+      G.judgeMsg.life -= dt;
+      if (G.judgeMsg.life <= 0) G.judgeMsg = null;
+    }
+
+    if (G.songT > SONG_LEN + 1.0) finish();
+  }
+
+  function judgeNote(i, d) {
+    const n = G.notes[i];
+    if (!n || n.judged) return;
+    n.judged = true;
+    n.state = "done";
+    const kind = d <= WIN.perfect ? "perfect" : d <= WIN.great ? "great" : "good";
+    n.grade = kind;
+    applyGrade(n, kind);
+  }
+
+  function applyGrade(n, kind) {
+    G.counts[kind] += 1;
+    if (kind === "miss") {
+      G.combo = 0;
+      showJudge("MISS", "#ff6b83");
+    } else {
+      G.combo += 1;
+      if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+      const mult = 1 + Math.min(80, G.combo) * 0.012;
+      G.score += Math.round(VAL[kind] * mult);
+      spawnBurst(n.x, n.y, n.color, kind);
+      if (kind === "perfect") G.shake = Math.min(6, G.shake + 2.2);
+      else if (kind === "great") G.shake = Math.min(4, G.shake + 1.2);
+      showJudge(kind === "perfect" ? "PERFECT" : kind === "great" ? "GREAT" : "GOOD",
+                kind === "perfect" ? "#7df0ff" : kind === "great" ? "#b28cff" : "#ffbe5c");
+    }
+  }
+
+  function missNote(i) {
+    const n = G.notes[i];
+    if (!n || n.judged) return;
+    n.judged = true;
+    n.state = "done";
+    n.grade = "miss";
+    applyGrade(n, "miss");
+  }
+
+  // 长条按满：用按下时的判定质量结算
+  function completeHold(n) {
+    if (n.judged) return;
+    n.judged = true;
+    n.state = "done";
+    applyGrade(n, n.grade || "perfect");
+    if (G.holding === n) G.holding = null;
+  }
+
+  // 长条中途松手：整条算 MISS，连击断开
+  function breakHold(n) {
+    if (n.judged) return;
+    n.judged = true;
+    n.state = "done";
+    n.grade = "miss";
+    if (G.holding === n) G.holding = null;
+    applyGrade(n, "miss");
+  }
+
+  function showJudge(text, color) {
+    G.judgeMsg = { text: text, color: color, life: 0.42, max: 0.42 };
+  }
+
+  function spawnBurst(x, y, col, kind) {
+    const hot = kind === "perfect" ? 1 : kind === "great" ? 0.72 : 0.45;
+    const n = kind === "perfect" ? 22 : kind === "great" ? 14 : 9;
+    const parts = [];
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * Math.PI * 2 + Math.random() * 0.5;
+      const sp = 150 + Math.random() * 320;
+      const life = 0.26 + Math.random() * 0.3;
+      parts.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        r: 2.0 + Math.random() * 3.2,
+        life: life, max: life,
+      });
+    }
+    if (G.bursts.length >= 18) G.bursts.shift();
+    G.bursts.push({ x: x, y: y, col: col, hot: hot, life: 0.42, max: 0.42, parts: parts });
+  }
+
+  function accuracy() {
+    const c = G.counts;
+    const n = c.perfect + c.great + c.good + c.miss;
+    if (!n) return 100;
+    return (c.perfect * 300 + c.great * 100 + c.good * 50) / (n * 300) * 100;
+  }
+
+  function rankOf() {
+    const acc = accuracy();
+    if (G.counts.miss === 0 && acc >= 99.5) return "SS";
+    if (acc >= 95) return "S";
+    if (acc >= 90) return "A";
+    if (acc >= 80) return "B";
+    if (acc >= 70) return "C";
+    return "D";
+  }
+
+  function finish() {
+    if (G.state === "over") return;
+    G.state = "over";
+
+    const acc = accuracy();
+    const rank = rankOf();
+    const fc = G.counts.miss === 0;
+    const prev = save[G.diff];
+    const isNew = !prev || G.score > prev.score;
+
+    if (isNew || acc > (prev ? prev.acc : 0)) {
+      save[G.diff] = {
+        score: Math.max(G.score, prev ? prev.score : 0),
+        acc: Math.max(acc, prev ? prev.acc : 0),
+        rank: rank,
+      };
+    }
+    if (fc) save.fc += 1;
+    save.plays += 1;
+    persist();
+    renderRecord();
+
+    G.result = { score: G.score, acc: acc, rank: rank, fc: fc, isNew: isNew };
+
+    document.getElementById("rank").textContent = rank;
+    document.getElementById("rank").className = "rank " + rank;
+    document.getElementById("resTitle").textContent = "演奏结束 · " + DIFF[G.diff].label;
+    document.getElementById("resSub").textContent =
+      "准度 " + acc.toFixed(2) + "% · 最大连击 " + G.maxCombo + (isNew ? " · 新纪录" : "");
+    document.getElementById("fcBox").innerHTML = fc ? '<span class="fc">FULL COMBO</span>' : "";
+    document.getElementById("rScore").textContent = G.score.toLocaleString();
+    document.getElementById("rAcc").textContent = acc.toFixed(2) + "%";
+    document.getElementById("rP").textContent = G.counts.perfect;
+    document.getElementById("rG").textContent = G.counts.great;
+    document.getElementById("rD").textContent = G.counts.good;
+    document.getElementById("rM").textContent = G.counts.miss;
+    document.getElementById("rC").textContent = G.maxCombo;
+    document.getElementById("rT").textContent = G.total;
+
+    document.getElementById("result").classList.add("show");
+  }
+
+  /* ==================================================================
+     输入
+     ================================================================== */
+  function toLogical(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) / rect.width * W,
+      y: (clientY - rect.top) / rect.height * H,
+    };
+  }
+
+  function findTarget(px, py, t) {
+    let best = -1, bestD = Infinity;
+    for (let i = G.next; i < G.notes.length; i++) {
+      const n = G.notes[i];
+      if (n.t > t + WIN.good) break;
+      if (n.judged) continue;
+      if (Math.hypot(n.x - px, n.y - py) > HIT_TOL) continue;
+      const dd = Math.abs(n.t - t);
+      if (dd < bestD) { bestD = dd; best = i; }
+    }
+    return { idx: best, delta: bestD };
+  }
+
+  function press(px, py) {
+    if (G.state !== "play") return;
+    G.cursor.click = 1;
+    G.cursor.down = true;
+
+    const t = G.songT - G.offset;
+    const hit = findTarget(px, py, t);
+    if (hit.idx < 0) return;
+
+    const n = G.notes[hit.idx];
+    if (n.hold > 0) {
+      // 长条不在这里结算：先按住，等缩到中心才计分，中途松手算 MISS
+      n.state = "holding";
+      n.grade = hit.delta <= WIN.perfect ? "perfect" : hit.delta <= WIN.great ? "great" : "good";
+      G.holding = n;
+      showJudge(n.grade === "perfect" ? "PERFECT" : n.grade === "great" ? "GREAT" : "GOOD",
+                n.grade === "perfect" ? "#7df0ff" : n.grade === "great" ? "#b28cff" : "#ffbe5c");
+      spawnBurst(n.x, n.y, n.color, n.grade);
+      G.cursor.click = 1;
+    } else {
+      judgeNote(hit.idx, hit.delta);
+    }
+  }
+
+  function release() {
+    G.cursor.down = false;
+    if (G.holding && G.state === "play") {
+      const n = G.holding;
+      // 还没缩到中心就松手 → 断
+      if (!n.judged && G.songT < n.t + n.hold - 0.02) {
+        breakHold(n);
+      } else {
+        G.holding = null;
+      }
+    }
+  }
+
+  /* ==================================================================
+     绘制
+     ================================================================== */
+  function roundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function hexA(hex, a) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return "rgba(" + r + "," + g + "," + b + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+  }
+
+  function drawBg() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#080b16");
+    g.addColorStop(0.6, "#06080f");
+    g.addColorStop(1, "#04050a");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // 中心柔光
+    const rg = ctx.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, 420);
+    rg.addColorStop(0, "rgba(110,100,255,.10)");
+    rg.addColorStop(0.6, "rgba(70,90,200,.04)");
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 场地网格
+    ctx.strokeStyle = "rgba(110,150,210,.045)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = FIELD.x0; x <= FIELD.x1; x += 68) {
+      ctx.moveTo(x + 0.5, FIELD.y0);
+      ctx.lineTo(x + 0.5, FIELD.y1);
+    }
+    for (let y = FIELD.y0; y <= FIELD.y1; y += 68) {
+      ctx.moveTo(FIELD.x0, y + 0.5);
+      ctx.lineTo(FIELD.x1, y + 0.5);
+    }
+    ctx.stroke();
+
+    // 场地四周的柔光，代替硬边线（避免音符外环看起来漏出框外）
+    const vg = ctx.createRadialGradient(W / 2, (FIELD.y0 + FIELD.y1) / 2, 120,
+                                        W / 2, (FIELD.y0 + FIELD.y1) / 2, 470);
+    vg.addColorStop(0, "rgba(90,120,220,0)");
+    vg.addColorStop(1, "rgba(4,6,12,0.55)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function approach(n) {
+    // 1 = 刚到，0 = 该点了
+    const ar = DIFF[G.diff].ar;
+    return Math.max(0, Math.min(1, (n.t - G.songT) / ar));
+  }
+
+  function drawNotes() {
+    const ar = DIFF[G.diff].ar;
+    for (let i = G.next; i < G.notes.length; i++) {
+      const n = G.notes[i];
+      if (n.t - G.songT > ar + 0.05) break;
+      if (n.judged && n.state !== "holding") continue;
+
+      const k = approach(n);          // 1 → 0
+      const scale = 1 + k * 1.25;     // 外环
+      const alpha = k > 0.88 ? (1 - k) / 0.12 : 1;
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+      // 长条：外圈一道弧表示还要按多久（顺时针缩减）
+      if (n.hold > 0) {
+        const prog = Math.max(0, Math.min(1, (n.t + n.hold - G.songT) / n.hold));
+        ctx.strokeStyle = hexA(n.color, 0.55);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, R + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+        ctx.stroke();
+      }
+
+      // 判定圈
+      ctx.fillStyle = hexA(n.color, 0.22);
+      ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = n.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.42)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, R - 5, 0, Math.PI * 2); ctx.stroke();
+
+      // 外环（随时间缩小）
+      ctx.strokeStyle = hexA(n.color, 0.28 + (1 - k) * 0.42);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(n.x, n.y, R * scale, 0, Math.PI * 2); ctx.stroke();
+
+      // 中间的数字
+      ctx.shadowColor = "rgba(0,0,0,0.55)";
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 27px 'Bahnschrift', 'DIN Alternate', ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(n.num), n.x, n.y + 1);
+      ctx.shadowBlur = 0;
+
+      // 按住时的收缩环
+      if (n.state === "holding") {
+        // 按住时整圈亮起来，一眼能看出"正在按"
+        ctx.fillStyle = hexA(n.color, 0.34);
+        ctx.beginPath(); ctx.arc(n.x, n.y, R - 3, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(n.x, n.y, R, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  function drawFx() {
+    if (!G.bursts.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const from = Math.max(0, G.bursts.length - 5);
+
+    for (let i = from; i < G.bursts.length; i++) {
+      const b = G.bursts[i];
+      const k = 1 - b.life / b.max;
+      const a = Math.max(0, 1 - k);
+
+      // 扩散环（前半段走完）
+      const sw = Math.min(1, k / 0.55);
+      const swA = Math.max(0, 1 - sw) * b.hot;
+      if (swA > 0.02) {
+        ctx.strokeStyle = hexA(b.col, swA * 0.9);
+        ctx.lineWidth = 4 * swA + 0.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, R * 0.5 + sw * R * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 中心闪光
+      const fa = Math.max(0, 1 - k * 1.8) * b.hot;
+      if (fa > 0.01) {
+        const rg = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 70);
+        rg.addColorStop(0, "rgba(255,255,255," + (fa * 0.5).toFixed(3) + ")");
+        rg.addColorStop(0.45, hexA(b.col, fa * 0.28));
+        rg.addColorStop(1, hexA(b.col, 0));
+        ctx.fillStyle = rg;
+        ctx.fillRect(b.x - 70, b.y - 70, 140, 140);
+      }
+
+      for (let j = 0; j < b.parts.length; j++) {
+        const pt = b.parts[j];
+        if (pt.life <= 0) continue;
+        const pa = pt.life / pt.max;
+        const al = pa * pa;
+
+        ctx.strokeStyle = hexA(b.col, al * 0.8);
+        ctx.lineWidth = Math.max(0.6, pt.r * pa * 1.3);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(pt.x - pt.vx * 0.035, pt.y - pt.vy * 0.035);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255," + (al * 0.85).toFixed(3) + ")";
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, Math.max(0.4, pt.r * pa * 0.55), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawCursor() {
+    if (G.state !== "play" && G.state !== "paused") return;
+    const { x, y, click, down } = G.cursor;
+    const s = 1 + click * 0.55;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    // 外圈
+    ctx.strokeStyle = "rgba(180,225,255," + (0.6 + click * 0.4).toFixed(3) + ")";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 15 * s, 0, Math.PI * 2); ctx.stroke();
+
+    // 十字准心
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 22 * s, y); ctx.lineTo(x - 9 * s, y);
+    ctx.moveTo(x + 9 * s, y); ctx.lineTo(x + 22 * s, y);
+    ctx.moveTo(x, y - 22 * s); ctx.lineTo(x, y - 9 * s);
+    ctx.moveTo(x, y + 9 * s); ctx.lineTo(x, y + 22 * s);
+    ctx.stroke();
+
+    // 内点
+    ctx.fillStyle = down ? "rgba(255,255,255,0.98)" : "rgba(190,230,255,0.8)";
+    ctx.beginPath(); ctx.arc(x, y, 3.4, 0, Math.PI * 2); ctx.fill();
+
+    // 点击涟漪
+    if (click > 0.01) {
+      ctx.strokeStyle = "rgba(255,255,255," + (click * 0.6).toFixed(3) + ")";
+      ctx.lineWidth = 2.4 * click + 0.4;
+      ctx.beginPath(); ctx.arc(x, y, 15 + (1 - click) * 34, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawHud() {
+    const playing = G.state === "play" || G.state === "paused" || G.state === "over";
+
+    const tg = ctx.createLinearGradient(0, 0, 0, 96);
+    tg.addColorStop(0, "rgba(4,6,12,0.95)");
+    tg.addColorStop(0.7, "rgba(4,6,12,0.70)");
+    tg.addColorStop(1, "rgba(4,6,12,0)");
+    ctx.fillStyle = tg;
+    ctx.fillRect(0, 0, W, 96);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(150,180,220,0.5)";
+    ctx.font = "600 9px -apple-system, 'Microsoft YaHei', sans-serif";
+    ctx.fillText("SCORE", 34, 30);
+    ctx.fillStyle = "#eef5ff";
+    ctx.font = "700 25px 'Bahnschrift', 'DIN Alternate', ui-monospace, monospace";
+    ctx.fillText(String(G.score), 34, 56);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "rgba(150,180,220,0.5)";
+    ctx.font = "600 9px -apple-system, 'Microsoft YaHei', sans-serif";
+    ctx.fillText("ACC", W - 34, 30);
+    ctx.fillStyle = "#cfdff5";
+    ctx.font = "700 20px 'Bahnschrift', 'DIN Alternate', ui-monospace, monospace";
+    ctx.fillText(playing ? accuracy().toFixed(1) + "%" : "—", W - 34, 55);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(140,175,220,0.55)";
+    ctx.font = "600 9px -apple-system, 'Microsoft YaHei', sans-serif";
+    ctx.fillText(DIFF[G.diff].label + " · " + BPM + " BPM" + (G.auto ? " · AUTO" : ""), W / 2, 30);
+    ctx.fillStyle = "#dfeaff";
+    ctx.font = "700 13px 'Bahnschrift', ui-monospace, monospace";
+    ctx.fillText(G.next + " / " + G.total, W / 2, 54);
+
+    // 进度条
+    const px = 34, pw = W - 68, py = 68;
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    roundRect(px, py, pw, 3, 2);
+    ctx.fill();
+    const prog = Math.max(0, Math.min(1, G.songT / SONG_LEN));
+    const pg = ctx.createLinearGradient(px, 0, px + pw, 0);
+    pg.addColorStop(0, "#6cf0ff");
+    pg.addColorStop(0.6, "#a98bff");
+    pg.addColorStop(1, "#ff7fb8");
+    ctx.fillStyle = pg;
+    roundRect(px, py, Math.max(2, pw * prog), 3, 2);
+    ctx.fill();
+
+    // 连击
+    if (G.combo >= 3 && (G.state === "play" || G.state === "paused")) {
+      const a = Math.min(1, G.combo / 12);
+      ctx.textAlign = "left";
+      ctx.save();
+      ctx.shadowColor = "rgba(140,200,255,0.55)";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = "rgba(228,240,255," + (0.34 + a * 0.5).toFixed(2) + ")";
+      ctx.font = "800 40px 'Bahnschrift', 'DIN Alternate', ui-monospace, monospace";
+      ctx.fillText(String(G.combo), 34, H - 40);
+      ctx.restore();
+      ctx.fillStyle = "rgba(150,180,220,0.40)";
+      ctx.font = "700 8px 'Bahnschrift', ui-monospace, monospace";
+      ctx.fillText("COMBO", 36, H - 24);
+    }
+
+    // 判定文字
+    if (G.judgeMsg) {
+      const m = G.judgeMsg;
+      const k = 1 - m.life / m.max;
+      const y = 108 - k * 8;
+      ctx.textAlign = "center";
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - k * 0.85);
+      ctx.shadowColor = m.color;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = m.color;
+      ctx.font = "800 21px 'Bahnschrift', 'DIN Alternate', ui-monospace, sans-serif";
+      ctx.fillText(m.text, W / 2, y);
+      ctx.restore();
+    }
+
+    // 倒计时
+    if (G.state === "play" && G.songT < 0) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(200,225,255,0.92)";
+      ctx.font = "800 52px 'Bahnschrift', ui-monospace, monospace";
+      ctx.fillText(String(Math.ceil(-G.songT)), W / 2, H / 2 + 16);
+      ctx.fillStyle = "rgba(140,175,220,0.42)";
+      ctx.font = "600 10px -apple-system, sans-serif";
+      ctx.fillText("准备", W / 2, H / 2 + 46);
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (G.shake > 0.15) {
+      ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+    }
+    drawBg();
+    drawNotes();
+    drawFx();
+    drawCursor();
+    drawHud();
+    ctx.restore();
+  }
+
+  /* ==================================================================
+     主循环
+     ================================================================== */
+  let lastMs = 0;
+  function loop(nowMs) {
+    if (!lastMs) lastMs = nowMs;
+    let dt = (nowMs - lastMs) / 1000;
+    lastMs = nowMs;
+    if (!(dt > 0)) dt = 1 / 60;
+    dt = Math.min(dt, 1 / 24);
+
+    try {
+      if (G.state === "play") tick(dt);
+      render();
+    } catch (err) {
+      if (!loop.warned) { loop.warned = true; console.error("[节奏光点] 运行时错误：", err); }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ==================================================================
+     界面
+     ================================================================== */
+  function hideAll() {
+    const hint = document.getElementById("hintTap");
+    if (hint) hint.style.display = "none";
+    document.getElementById("menu").classList.remove("show");
+    document.getElementById("pause").classList.remove("show");
+    document.getElementById("result").classList.remove("show");
+  }
+  function showMenu() {
+    G.state = "menu";
+    Clock.paused = false;
+    hideAll();
+    document.getElementById("menu").classList.add("show");
+    const hint = document.getElementById("hintTap");
+    if (hint) hint.style.display = "";
+    renderRecord();
+  }
+  function doPause() {
+    if (G.state !== "play") return;
+    G.state = "paused";
+    Clock.pause();
+    document.getElementById("pause").classList.add("show");
+  }
+  function doResume() {
+    if (G.state !== "paused") return;
+    Clock.resume();
+    G.state = "play";
+    document.getElementById("pause").classList.remove("show");
+  }
+
+  const seg = document.getElementById("seg");
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    G.diff = b.dataset.d;
+    Array.prototype.forEach.call(seg.children, (x) => x.classList.toggle("active", x === b));
+    renderRecord();
+  });
+
+  const offRange = document.getElementById("offRange");
+  const offVal = document.getElementById("offVal");
+  offRange.value = String(Math.round(G.offset * 1000));
+  offVal.textContent = Math.round(G.offset * 1000) + " ms";
+  offRange.addEventListener("input", () => {
+    const ms = parseInt(offRange.value, 10) || 0;
+    G.offset = ms / 1000;
+    save.offset = ms;
+    offVal.textContent = ms + " ms";
+    persist();
+  });
+
+  document.getElementById("btnStart").addEventListener("click", () => start(G.diff));
+  document.getElementById("btnAgain").addEventListener("click", () => start(G.diff));
+  document.getElementById("btnBack").addEventListener("click", showMenu);
+  document.getElementById("btnResume").addEventListener("click", doResume);
+  document.getElementById("btnRestart").addEventListener("click", () => start(G.diff));
+  document.getElementById("btnQuit").addEventListener("click", showMenu);
+
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "p" || k === "escape") {
+      if (G.state === "play") doPause();
+      else if (G.state === "paused") doResume();
+      return;
+    }
+    if (k === "r" && (G.state === "play" || G.state === "paused" || G.state === "over")) {
+      start(G.diff);
+      return;
+    }
+    if (k === "a") { G.auto = !G.auto; return; }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const p = toLogical(e.clientX, e.clientY);
+    G.cursor.x = p.x;
+    G.cursor.y = p.y;
+  });
+  canvas.addEventListener("pointerdown", (e) => {
+    const p = toLogical(e.clientX, e.clientY);
+    G.cursor.x = p.x;
+    G.cursor.y = p.y;
+    if (G.state !== "play") return;
+    e.preventDefault();
+    press(p.x, p.y);
+  });
+  window.addEventListener("pointerup", () => { release(); });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  window.addEventListener("resize", () => { setupCanvas(); render(); });
+  window.addEventListener("blur", () => { if (G.state === "play") doPause(); });
+
+  /* ==================================================================
+     启动
+     ================================================================== */
+  setupCanvas();
+  renderRecord();
+  requestAnimationFrame(loop);
+
+  // 测试 / 截图钩子
+  globalThis.__tap = {
+    G, Clock, A, WIN, VAL, DIFF, SONG_LEN, BEAT, BAR, BARS, R, FIELD,
+    start, tick, press, release, judgeNote, missNote, finish, genChart, buildMusic,
+    accuracy, rankOf, render, setupCanvas, findTarget,
+    setNow: (t) => { Clock.manual = t; G.songT = t; },
+    setDiff: (d) => { G.diff = d; },
+    setAuto: (v) => { G.auto = !!v; },
+    setCursor: (x, y) => { G.cursor.x = x; G.cursor.y = y; },
+  };
+})();
+</script>
+</body>
+</html>

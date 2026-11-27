@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小游戏合集 · Mini Games</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    padding: 56px 24px 64px;
+    background:
+      radial-gradient(1100px 760px at 15% -8%, #1d2534 0%, rgba(9,11,16,0) 58%),
+      radial-gradient(900px 700px at 92% 106%, #2a1c1a 0%, rgba(9,11,16,0) 55%),
+      #07090d;
+    color: #e9edf4;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex; justify-content: center;
+  }
+
+  .wrap { width: min(100%, 1060px); }
+
+  /* ---------- 头部 ---------- */
+  header { margin-bottom: 40px; }
+  .kicker {
+    font-size: 10px; letter-spacing: 5px; color: #5d6b83;
+    text-transform: uppercase; margin-bottom: 14px;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(30px, 5vw, 44px);
+    font-weight: 800; letter-spacing: 8px; line-height: 1.1;
+    background: linear-gradient(180deg, #ffffff 0%, #cfe2ff 55%, #7ea6d8 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lead { margin: 0; font-size: 13px; letter-spacing: 1.5px; color: #77839a; }
+
+  /* ---------- 卡片网格 ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  /* 10 个游戏，最后一行只剩一张，放到中间，别孤零零贴着左边 */
+  .grid .card:last-child { grid-column: 2; }
+
+  .card {
+    position: relative;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #11151d 0%, #0c1016 100%);
+    border: 1px solid #202836;
+    border-radius: 18px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .22s cubic-bezier(.2,.7,.3,1),
+                border-color .22s, box-shadow .22s;
+    will-change: transform;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent);
+    box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 0 46px -16px var(--accent);
+  }
+  .card:active { transform: translateY(-1px); }
+
+  /* 缩略图 */
+  .shot {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #05070b;
+  }
+  .shot img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: center;
+    display: block;
+    filter: saturate(.92) brightness(.86);
+    transform: scale(1.01);
+    transition: transform .5s cubic-bezier(.2,.7,.3,1), filter .3s;
+  }
+  .card:hover .shot img { transform: scale(1.06); filter: saturate(1.05) brightness(1); }
+
+  .shot::after {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(7,9,13,0) 42%, rgba(9,12,17,.92) 100%);
+    pointer-events: none;
+  }
+
+  .badge {
+    position: absolute; left: 14px; top: 14px; z-index: 2;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 10px; letter-spacing: 2px;
+    color: var(--accent);
+    background: rgba(8,11,16,.72);
+    border: 1px solid rgba(255,255,255,.12);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+
+  /* 文字区 */
+  .body { padding: 18px 20px 20px; display: flex; flex-direction: column; flex: 1; }
+  .title-row { display: flex; align-items: baseline; gap: 10px; }
+  h2 {
+    margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 3px;
+    color: #f2f5fa;
+  }
+  .en { font-size: 9px; letter-spacing: 3px; color: #5a6779; font-weight: 600; }
+  .desc {
+    margin: 10px 0 16px;
+    font-size: 12.5px; line-height: 1.75; color: #8d9ab0;
+    flex: 1;
+  }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .meta span {
+    font-size: 10px; letter-spacing: .5px; color: #6f7d93;
+    padding: 3px 9px; border-radius: 6px;
+    background: #151b25; border: 1px solid #232c3a;
+  }
+
+  .go {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; letter-spacing: 2px;
+    color: var(--accent);
+    opacity: .75;
+    transition: opacity .2s, gap .2s;
+  }
+  .card:hover .go { opacity: 1; gap: 11px; }
+  .go svg { width: 13px; height: 13px; }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid #1a2029;
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 14px; flex-wrap: wrap;
+    font-size: 11px; letter-spacing: 1.2px; color: #4f5b6e;
+  }
+  footer b { color: #6d7c93; font-weight: 600; }
+
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid .card:last-child { grid-column: auto; } }
+  @media (max-width: 660px) {
+    .grid { grid-template-columns: 1fr; }
+    body { padding: 34px 16px 44px; }
+    h1 { letter-spacing: 5px; }
+    header { margin-bottom: 26px; }
+    .grid { gap: 14px; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="kicker">Mini&nbsp;Games&nbsp;Collection</div>
+      <h1>小游戏合集</h1>
+      <p class="lead">十款纯前端小游戏 · 打开即玩 · 无需安装</p>
+    </header>
+
+    <main class="grid">
+      <a class="card" href="五子棋/gomoku.html" style="--accent:#e8b96b">
+        <div class="shot">
+          <span class="badge">棋类 · 对战</span>
+          <img src="五子棋/screenshots/mid.png" alt="五子棋">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>五子棋</h2><span class="en">GOMOKU</span></div>
+          <p class="desc">15×15 棋盘，人机三档难度，也可以和朋友双人对战。支持悔棋、落子音效与连五高亮。</p>
+          <div class="meta">
+            <span>人机 / 双人</span>
+            <span>三档 AI · 战绩存档</span>
+          </div>
+          <div class="go">开始战斗
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="飞机大战/plane.html" style="--accent:#58a6ff">
+        <div class="shot">
+          <span class="badge">射击 · 纵版</span>
+          <img src="飞机大战/screenshots/play.png" alt="飞机大战">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>飞机大战</h2><span class="en">SKY RAID</span></div>
+          <p class="desc">三种敌机轮番上阵，每五波来一个 BOSS。火力可升四级，吃道具开护盾，自动开火专心头铁走位。</p>
+          <div class="meta">
+            <span>鼠标 / 键盘</span>
+            <span>BOSS 战</span>
+          </div>
+          <div class="go">起飞
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="扫雷/minesweeper.html" style="--accent:#5ee0c0">
+        <div class="shot">
+          <span class="badge">益智</span>
+          <img src="扫雷/screenshots/play.png" alt="扫雷">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>扫雷</h2><span class="en">MINESWEEPER</span></div>
+          <p class="desc">三档经典尺寸，第一下绝不踩雷。右键插旗、点数字快速展开，每个难度单独记录最佳用时。</p>
+          <div class="meta">
+            <span>9×9 · 16×16 · 30×16</span>
+            <span>最佳成绩 · 通关数</span>
+          </div>
+          <div class="go">开局
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="坦克大战/tank.html" style="--accent:#f0a63c">
+        <div class="shot">
+          <span class="badge">动作 · 射击</span>
+          <img src="坦克大战/screenshots/play.png" alt="坦克大战">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>坦克大战</h2><span class="en">TANK BATTALION</span></div>
+          <p class="desc">每局随机生成 13×13 战场，双层砖墙护住基地。三档 AI 会拆墙开路，困难档会死咬你。</p>
+          <div class="meta">
+            <span>随机地图</span>
+            <span>三档 AI · 最佳成绩</span>
+          </div>
+          <div class="go">出战
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="俄罗斯方块/tetris.html" style="--accent:#a78bfa">
+        <div class="shot">
+          <span class="badge">益智 · 消除</span>
+          <img src="俄罗斯方块/screenshots/play.png" alt="俄罗斯方块">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>俄罗斯方块</h2><span class="en">TETRIS</span></div>
+          <p class="desc">标准 7-bag 随机，七种方块带墙踢旋转。落点虚影、暂存、三格预览，等级越高下落越快。</p>
+          <div class="meta">
+            <span>暂存 / 虚影</span>
+            <span>等级加速 · 最高分</span>
+          </div>
+          <div class="go">开局
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="塔防/td.html" style="--accent:#57d9a3">
+        <div class="shot">
+          <span class="badge">策略 · 塔防</span>
+          <img src="塔防/screenshots/play.png" alt="塔防">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>塔防</h2><span class="en">TOWER DEFENSE</span></div>
+          <p class="desc">五个关卡、五种防御塔逐关解锁。摆位决定射程覆盖，升级还是扩建得算笔账，进度自动存档。</p>
+          <div class="meta">
+            <span>5 关卡</span>
+            <span>5 种塔 · 逐关解锁</span>
+          </div>
+          <div class="go">布防
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="节奏音游/rhythm.html" style="--accent:#6cf0ff">
+        <div class="shot">
+          <span class="badge">音乐 · 节奏</span>
+          <img src="节奏音游/screenshots/card.png" alt="节奏音游">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>节奏光轨</h2><span class="en">RHYTHM TRACK</span></div>
+          <p class="desc">四键下落式音游，曲子由 WebAudio 现场合成、与谱面同源。判定只看音频时钟，节拍不漂。</p>
+          <div class="meta">
+            <span>132 BPM</span>
+            <span>三档谱面 · 延迟校准</span>
+          </div>
+          <div class="go">演奏
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="card" href="节奏光点/tap.html" style="--accent:#8bd4ff">
+        <div class="shot">
+          <span class="badge">音乐 · 点击</span>
+          <img src="节奏光点/screenshots/card.png" alt="节奏光点">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>节奏光点</h2><span class="en">TAP RHYTHM</span></div>
+          <p class="desc">osu! 式点击音游：圆圈缩到外环时点它，长条要按住不放。只用鼠标就能玩，曲子现场合成。</p>
+          <div class="meta">
+            <span>纯鼠标</span>
+            <span>三档谱面 · 延迟校准</span>
+          </div>
+          <div class="go">演奏
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+      <a class="card" href="无尽跑酷/runner.html" style="--accent:#ffab6b">
+        <div class="shot">
+          <span class="badge">动作 · 跑酷</span>
+          <img src="无尽跑酷/screenshots/card.png" alt="无尽跑酷">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>无尽跑酷</h2><span class="en">ENDLESS RUN</span></div>
+          <p class="desc">地面无限延伸，越跑越快。点一下跳、按住跳更高、空中再点二段跳，躲开尖刺与坑洞。</p>
+          <div class="meta">
+            <span>无限地图</span>
+            <span>纯鼠标 · 纪录存档</span>
+          </div>
+          <div class="go">起跑
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+      <a class="card" href="钓鱼/fishing.html" style="--accent:#5ad0b0">
+        <div class="shot">
+          <span class="badge">模拟 · 钓鱼</span>
+          <img src="钓鱼/screenshots/card.png" alt="北境湖畔">
+        </div>
+        <div class="body">
+          <div class="title-row"><h2>北境湖畔</h2><span class="en">NORTHERN LAKE</span></div>
+          <p class="desc">配装抛竿、看漂刺鱼、控张力收线、卖鱼升级。10 种鱼、4 个钓点，昼夜与天气都会变。</p>
+          <div class="meta">
+            <span>4 个钓点</span>
+            <span>进度自动存档</span>
+          </div>
+          <div class="go">下杆
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+      </a>
+    </main>
+
+    <footer>
+      <span>十款游戏都是单文件 HTML · 不依赖网络 · 双击文件也能直接运行</span>
+      <span>另有 <b>五子棋 PyGame 版</b>（gomoku.py）</span>
+    </footer>
+  </div>
+</body>
+</html>
