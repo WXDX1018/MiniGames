@@ -26,7 +26,7 @@ check('holding with starter line against a large fish breaks line',`(()=>{S=defa
 check('controlled reeling can land starter fish',`(()=>{S=defaults();G={...G,state:'fight',fish:{id:'small',species:'crucian',weight:.3,value:7,water:0},hold:true,tension:.3,distance:35,energy:1,timer:0,over:0,slack:0,surge:6,surgeTime:0};for(let i=0;i<3600&&G.state==='fight';i++){G.hold=G.tension<.65&&G.surgeTime<=0;update(1/60);}return G.state==='result'&&S.pending.id==='small'})()`);
 check('save denial returns explicit failure',`(()=>{const original=localStorage.setItem;localStorage.setItem=()=>{throw Error('denied')};const ok=save()===false&&!storageOK;localStorage.setItem=original;return ok})()`);
 
-run(`function setupFight(mode='bottom',weight=5){S=defaults();S.mode=mode;modalType='';started=true;G={...G,state:'fight',fish:{id:'test',species:'carp',weight,value:100,water:0},distance:25,castLength:25,lineOut:25,energy:1,timer:1,tension:0,load:0,over:0,slack:0,surge:10,surgeTime:0,hold:true,lift:false};}`);
+run(`function setupFight(mode='bottom',weight=5){S=defaults();S.mode=mode;modalType='';started=true;G={...G,state:'fight',raisedLine:0,looseLine:0,liftTime:0,nextTurn:undefined,fish:{id:'test',species:'carp',weight,value:100,water:0},distance:25,castLength:25,lineOut:25,energy:1,timer:1,tension:0,load:0,over:0,slack:0,surge:10,surgeTime:0,hold:true,lift:false};}`);
 check('initial strike produces immediate load',`(()=>{setupFight('float',1);G.state='bite';strike();return G.load>.2&&G.tension>0})()`);
 check('low drag caps sustained load and pays out',`(()=>{setupFight();S.drag=20;const initial=G.distance;for(let i=0;i<60;i++)fightStep(1/60);return G.state==='fight'&&G.distance>initial&&G.outSpeed>0&&G.load<=rig().dragMax*.2+.01})()`);
 check('low drag stays bounded through a burst',`(()=>{setupFight();S.drag=20;G.surgeTime=1;for(let i=0;i<30;i++)fightStep(1/60);return G.state==='fight'&&G.load<.5&&G.outSpeed>0})()`);
@@ -56,9 +56,9 @@ check('7 kg hand rod displays roughly 20 and 45 percent while lifting bream', `(
  const loads=[.5,1].map(weight=>{setupFight('float',weight);G.fish.species='bream';G.timer=0;G.headingSeed=0;G.steer=0;fightStep(.02,true);return G.load/rig().rod;});
  return loads[0]>.20&&loads[0]<.30&&loads[1]>.40&&loads[1]<.51;
 })()`);
-check('four jin reel can wind and slip simultaneously with opposite net travel', `(()=>{
- const rates=[false,true].map(burst=>{setupFight('bottom',2);G.fish.species='bream';G.surgeTime=burst?1:0;G.timer=0;G.headingSeed=0;G.steer=0;S.drag=100;fightStep(.02,true);return G.reelSpeed-G.outSpeed;});
- return rates[0]>0&&rates[1]<0;
+check('two kg reel yields to fresh two kg bream and gains on exhausted fish', `(()=>{
+ const rates=[1,.12].map(energy=>{setupFight('bottom',2);G.fish.species='bream';G.energy=energy;G.surgeTime=0;G.timer=0;G.headingSeed=0;G.steer=0;S.drag=100;fightStep(.02,true);return G.reelSpeed-G.outSpeed;});
+ return rates[0]<0&&rates[1]>0;
 })()`);
 check('practice runs a real fight then restores equipment and economy', `(()=>{
  setupFight();G.state='idle';G.practice=null;S.water=1;S.spot=2;S.gear.line=2;const before=JSON.stringify(S);
@@ -88,7 +88,7 @@ check('first three landed fish gate novice protection regardless of failed casts
 check('reversal drops tension, slack pickup precedes pulling the fish', `(()=>{
  setupFight('bottom',1);G.gentle=false;G.practice=null;G.headingSeed=0;G.side=.5;G.nextTurn=G.timer+.01;G.load=2;G.looseLine=0;G.hold=false;
  const before=G.distance;fightStep(.1);const distance=G.distance,loose=G.looseLine;
- if(!(distance<before&&loose>.5&&G.load<.2&&G.turnSign===-1))return false;
+ if(!(distance<before&&loose>.5&&G.load>.5&&G.load<2&&G.turnSign===-1))return false;
  G.hold=true;fightStep(.1);if(G.distance!==distance||G.looseLine>=loose)return false;
  for(let i=0;i<20;i++)fightStep(.05);return G.looseLine===0&&G.distance<distance;
 })()`);
@@ -112,6 +112,74 @@ check('legacy locked reel returns unlocked, stored catches and purchased gear su
  const old=defaults();old.gear.line=2;old.locked=true;old.pending={id:'legacy',species:'crucian',weight:1.7,water:0};
  const fresh=clean(old);return fresh.pending.rarity==='blue'&&!fresh.locked&&fresh.gear.line===2;
 })()`);
+check('small hooks bound starter weights and gear upgrades change actual drag', `(()=>{
+ S=defaults();G.gentle=false;G.distance=16;
+ for(let i=0;i<200;i++)if(rollFish().weight>.65)return false;
+ S.gear.reel=1;S.hook=1;S.water=1;S.spot=1;S.bait='larva';S.time=420;
+ return rig().dragMax===4&&hookCapacity()>2&&pool().some(row=>row.f.id==='perch'&&row.w>0)
+})()`);
+check('two kg bream can be landed with the starter reel after fatigue', `(()=>{
+ setupFight('bottom',2);Object.assign(G,{fish:{id:'limit',species:'bream',weight:2,water:0,value:5},nextTurn:5,headingSeed:0,gentle:false,looseLine:0});
+ G.target={x:.6,y:.6};S.drag=95;let landedAt=0;
+ for(let i=0;i<4500&&G.state==='fight';i++){fightStep(.05);landedAt=i*.05;}
+ return G.state==='result'&&landedAt>20;
+})()`);
+check('rod stroke holds distance until lowered and leaves line for the reel', `(()=>{
+ setupFight('bottom',1);G.hold=false;G.lift=true;
+ const start=G.distance;
+ for(let i=0;i<15;i++)fightStep(.03);
+ if(G.distance>=start||G.reelSpeed!==0||G.raisedLine<=0)return false;
+ const gained=G.raisedLine;G.lift=false;fightStep(.02);
+ if(Math.abs(G.looseLine-gained)>.001)return false;
+ G.hold=true;for(let i=0;i<30&&G.looseLine>.001;i++)fightStep(.02);
+ return G.looseLine===0&&G.raisedLine===0;
+})()`);
+check('exhaustion shortens the run', `(()=>{
+ const runs=[1,.1].map(energy=>{setupFight('bottom',2);G.energy=energy;G.surge=0;fightStep(.02);return G.surgeTime;});
+ return runs[1]<runs[0]*.5;
+})()`);
+check('three bay habitats match depth and range, on both banks', `(()=>{
+ S=defaults();G.target={x:.31,y:.60};const left=spotContext(14);
+ G.target.x=.8;const right=spotContext(14);G.target.x=.60;const mid=spotContext(18),far=spotContext(35);
+ return left.hab===right.hab&&left.hab==='grass'&&mid.hab==='silt'&&far.hab==='hole'&&left.depth<mid.depth&&mid.depth<far.depth;
+})()`);
+check('mixed rack preserves bite time, gear and location through reverse landing and reload', `(()=>{
+ S=defaults();slot=0;parked.fill(null);modalType='';started=true;
+ for(const [i,x,method] of [[0,.32,'bottom'],[1,.6,'bottom'],[2,.8,'float']]){
+  idle();S.mode=method;S.hook=i;G.target={x,y:i===1?.44:.64};S.power=i===1?90:45;
+  cast();update(.8);if(i<2)switchRod(i+1);
+ }
+ for(const [i,minute] of [[0,420],[1,424],[2,428]]){
+  S.time=minute;if(i<2){parked[i].game.waitLeft=0;tickRack(2);}else{G.waitLeft=0;advanceFishSignal(2);}
+ }
+ for(const i of [2,1,0]){
+  if(slot!==i)switchRod(i);
+  if(G.state!=='bite')return false;strike();land();
+  const n=clean(JSON.parse(JSON.stringify(S))).pending.note;
+  if(n.rod!==i||n.minute!==420+i*4||n.hook!==i||n.hab!==['grass','hole','grass'][i])return false;
+  settle('keep');
+ }
+ return clean(S).keep.length===3&&clean(S).keep.every(c=>catchNote(c).includes('号钩'));
+})()`);
+check('same fresh two kg bream yields different net travel on starter and upgraded reels', `(()=>{
+ const speeds=[0,1].map(tier=>{
+  setupFight('bottom',2);G.fish.species='bream';G.headingSeed=0;G.timer=0;G.steer=0;S.gear.reel=tier;S.drag=95;fightStep(.02,true);
+  return G.reelSpeed-G.outSpeed;
+ });
+ return speeds[0]<0&&speeds[1]>0;
+})()`);
+check('base sells spare catch and fulfils the saved bream order exactly once', `(()=>{
+ S=defaults();G.practice=null;G.state='idle';parked.fill(null);
+ S.keep=[['a','crucian',.25],['b','bream',.50],['c','bream',1.2]].map(([id,species,weight])=>validCatch({id,species,weight,water:0,rarity:'normal'}));
+ const total=S.keep.reduce((n,c)=>n+c.value,0),cash=S.money;
+ menu('base');market('sell');if(S.keep.length!==1||S.keep[0].id!=='b')return false;
+ market('deliver');S=clean(JSON.parse(localStorage.getItem(KEY)));market('deliver');
+ return S.breamOrderDone&&S.keep.length===0&&S.money===cash+total+90;
+})()`);
+check('older save can start order and leave base with a bottom rig for the dropoff', `(()=>{
+ const old=defaults();delete old.breamOrderDone;old.money=410;S=clean(old);base();depart('bottom');
+ return !S.breamOrderDone&&S.money===410&&S.spot===2&&S.hook===1&&S.mode==='bottom'&&!modalType&&spotContext().hab==='hole';
+})()`);
 console.log(count+' checks passed.');
 
 if(process.argv.includes('--pace'))for(const rods of [2,3]){
@@ -123,7 +191,7 @@ const result=run(`(()=>{
    S.time=420;S.baitStock.worm=999;
    if(handling>0){handling-=dt;continue;}
    if(G.state==='result'){caught++;settle('sell');handling=2;continue;}
-   if(G.state==='idle')cast();
+   if(G.state==='idle'){S.mode='bottom';cast();}
    if(G.state==='bite')strike();
    if(G.state==='fight')G.hold=true;
    tickRack(dt);update(dt);
@@ -135,3 +203,22 @@ const result=run(`(()=>{
  }
  return {caught,secondsPerFish:seconds/caught};
 })()`);console.log('pace',rods,result);}
+
+if(process.argv.includes('--bay'))for(const [hab,x,power] of [['grass',.34,26],['silt',.58,36],['hole',.62,85]])for(const hook of [0,1]){
+ const result=run(`(()=>{
+  let seed=14239;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  S=defaults();S.book.roach={count:3,best:.2};S.hook=${hook};S.power=${power};
+  slot=0;parked.fill(null);G.practice=null;G.target={x:${x},y:.49};modalType='';started=true;idle();
+  let caught=0,bream=0,weight=0,wait=0,bites=0,castAt=0,handling=0;
+  for(let i=0;i<72000;i++){
+   if(handling>0){handling--;continue;}
+   S.time=420;
+   if(G.state==='result'){const c=S.pending;caught++;bream+=Number(c.species==='bream');weight+=c.weight;settle('sell');handling=20;continue;}
+   if(G.state==='idle'){cast();castAt=i;}
+   if(G.state==='bite'){bites++;wait+=(i-castAt)*.1;strike();}
+   if(G.state==='fight')G.hold=true;
+   update(.1);
+  }
+  return {hab:spotContext(castDistance()).hab,biteSeconds:+(wait/bites).toFixed(1),per10min:+(caught/12).toFixed(1),breamPct:Math.round(100*bream/caught),meanKg:+(weight/caught).toFixed(3)};
+ })()`);assert.equal(result.hab,hab);console.log('bay',hab,[16,10][hook],JSON.stringify(result));
+}

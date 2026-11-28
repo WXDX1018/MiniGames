@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>俄罗斯钓鱼3 · 网页版</title>
+<script src="../common/page-transition.js"></script>
+<style>
+:root{color-scheme:dark;--gold:#ddc28b;--muted:#9caaa7;--line:#ffffff20}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a1418;color:#edf0e8;font:16px/1.5 'Microsoft YaHei',sans-serif}
+#stage{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+/* 顶部信息 */
+.hud{position:absolute;top:12px;left:16px;display:flex;gap:14px;align-items:center;font-size:14px;text-shadow:0 1px 6px #000}
+.hud .chip{background:#0d1a1ee6;border:1px solid #ffffff20;border-radius:8px;padding:6px 12px}
+.hud b{color:var(--gold)}
+/* 底部控制条 */
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#0d1a1ee6;border:1px solid #ffffff22;border-radius:12px;padding:12px 18px}
+.dock .btn{background:#ffffff0e;border:1px solid #ffffff22;color:#edf0e8;border-radius:8px;padding:10px 20px;font-size:15px;cursor:pointer}
+.dock .btn.primary{background:#ddc28b;color:#162322;border-color:#ddc28b;font-weight:600}
+.dock .btn:disabled{opacity:.4;cursor:default}
+/* 张力条 */
+.tension{margin-left:6px;width:180px}
+.tension .bar{height:12px;border-radius:6px;overflow:hidden;background:#ffffff15;position:relative}
+.tension .bar i{display:block;height:100%;width:0%;background:#60c879;transition:width .06s linear}
+.tension .zones{position:absolute;inset:0;display:flex}
+.tension .zones span{flex:1;border-right:1px dashed #ffffff30}
+.tension .zones span:last-child{border-right:none}
+.tension label{font-size:11px;color:var(--muted);letter-spacing:1px}
+/* 提示 */
+.tip{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:20px;text-shadow:0 2px 10px #000;pointer-events:none;text-align:center}
+.tip .sub{font-size:13px;color:var(--muted);margin-top:6px}
+/* 钓法切换 */
+.methods{position:absolute;top:12px;right:16px;display:flex;gap:6px}
+.methods button{background:#0d1a1ee6;border:1px solid #ffffff22;color:#edf0e8;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px}
+.methods button.active{background:#ddc28b;color:#162322;border-color:#ddc28b}
+/* 结算弹窗 */
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.modal .panel{background:#132124;border:1px solid #ffffff2a;border-radius:14px;max-width:440px;width:92%;padding:24px;text-align:center}
+.modal h2{margin:0 0 6px;font:500 26px Georgia,'Microsoft YaHei',serif}
+.modal .w{font-size:30px;color:#e8c76f;margin:8px 0}
+.modal .row{margin:14px 0;display:flex;gap:10px;justify-content:center}
+.modal button{background:#ffffff0e;border:1px solid #ffffff22;color:#edf0e8;border-radius:8px;padding:9px 18px;cursor:pointer;font-size:14px}
+.modal button.primary{background:#ddc28b;color:#162322;border-color:#ddc28b}
+
+.tip{top:auto;bottom:83px;background:#182326de;padding:8px 18px;border-radius:5px;font-size:16px;transform:translateX(-50%);max-width:90%;width:max-content}
+.dock,.hud .chip,.methods button{background-color:#31281feb;border-color:#99826877}.dock{min-width:290px;justify-content:center}.dock .btn{white-space:nowrap;touch-action:none}.tension .zones{display:none}
+#base .panel{text-align:left;overflow:auto;max-height:90vh;background:#efe5cb;color:#342b21;border:6px solid #694d34}#base h3{margin:12px 0 4px}#base p{margin:4px 0}#base button{color:#312719;border-color:#947b51;background:#e1d1ac;margin:3px}#base button:disabled{opacity:.45}.panel button{min-height:38px}
+@media(max-width:720px){.methods{top:60px}.tip{bottom:86px;font-size:14px}.hud{gap:4px}.dock{width:95%;padding:8px}.methods button{padding:5px 8px}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="cvs"></canvas>
+<div class="hud">
+  <div class="chip">₽ <b id="hud-money">120</b></div>
+  <div class="chip">Lv.<b id="hud-lv">1</b></div>
+  <div class="chip" id="hud-clock">07:30</div><div class="chip" id="place"></div>
+</div>
+<div class="methods" id="methods">
+  <button data-m="float" class="active">手竿</button>
+  <button data-m="bottom">底竿</button><button id="toBase">基地 / 鱼护</button>
+</div>
+<div class="tip" id="tip"><div id="tip-main">点击水面抛竿</div><div class="sub" id="tip-sub"></div></div>
+<div class="dock" id="dock">
+  <button class="btn primary" id="btn-act">抛竿</button>
+  <div class="tension" id="tension-box" style="display:none">
+    <label id="meters"></label><br><label>钓组负载</label>
+    <div class="bar"><div class="zones"><span></span><span></span><span></span></div><i id="tbar"></i></div>
+  </div>
+</div>
+<div class="modal" id="base"><section class="panel"><h2>湖畔基地</h2><div id="baseBody"></div></section></div><div class="modal" id="modal"><div class="panel"><h2 id="m-title"></h2><div class="w" id="m-weight"></div><div id="m-body"></div><div class="row" id="m-actions"></div></div></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cvs=$('cvs'),ctx=cvs.getContext('2d');
+let W=0,H=0;
+function resize(){W=cvs.width=cvs.clientWidth*devicePixelRatio;H=cvs.height=cvs.clientHeight*devicePixelRatio;}
+window.addEventListener('resize',resize);
+
+// ===== 数据 =====
+const FISH=[
+ {id:'crucian',name:'鲫鱼',min:.1,max:.8,price:90,color:'#b5c5bc',force:.6,star:.6,blue:.75},
+ {id:'carp',name:'鲤鱼',min:.5,max:6,price:45,color:'#c4a260',force:1.0,star:4.5,blue:5.5},
+ {id:'bream',name:'欧鳊',min:.3,max:3.5,price:85,color:'#a6a997',force:.75,star:2.6,blue:3.2},
+ {id:'catfish',name:'鲶鱼',min:1,max:12,price:70,color:'#7e8e85',force:1.35,star:9,blue:11},
+];
+const BAITS={worm:['蚯蚓',2],bread:['面包',1],corn:['玉米',3]};
+const KEY='rf3_shore_trip_1';
+let S={shore:0,reel:0,keep:[],ordered:false,pending:null,money:120,xp:0,mode:'float',bait:'worm',lineMax:2.5,time:450,book:{}};
+try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.keep)&&raw.book)Object.assign(S,raw);}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{$('tip-sub').textContent='本机存储不可用';}}
+const shores=['芦苇浅湾','旧码头深岸'];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function grade(f,w){return w>=f.blue?'blue':w>=f.star?'star':'normal';}
+
+// ===== 游戏状态机 =====
+// idle -> aim -> cast -> wait(看漂/等口) -> bite(漂相) -> strike -> fight(遛鱼) -> result
+let G={state:'idle',target:{x:.5,y:.55},float:{},bite:null,fight:null};
+
+// ===== 渲染：第一人称岸边看水面 =====
+function paint(t){
+ ctx.fillStyle='#476968';ctx.fillRect(0,0,W,H);
+ const photo=photos[S.shore];
+ if(photo.naturalWidth){
+  if(S.shore){const w=photo.width/3,h=photo.height/3;ctx.drawImage(photo,w+2,2,w-4,h-4,0,0,W,H);}
+  else ctx.drawImage(photo,0,0,W,H);
+ }
+ const hand=S.mode==='float',f=G.fight,load=G.state==='fight'?f.tension:0;
+ const x=G.target.x*W,dist=G.state==='fight'?f.distance:G.castDist;
+ const y=G.state==='fight'?H*(.85-.41*Math.min(1,dist/G.castDist))+(G.target.y-.44)*H*Math.min(1,dist/G.castDist):H*G.target.y;
+ const bx=W*.61,by=H,tipX=W*(hand?.48:.59),tipY=H*(hand?.38:.61);
+ let bend=load*H*.16;
+ if(!hand && G.state==='bite')bend=H*.045+Math.sin(t*14)*4;
+ if(!hand && G.state==='nibble')bend=Math.sin(t*17)*3;
+ ctx.lineCap='round';
+ for(let i=0;i<10;i++){
+  const u=i/10,v=(i+1)/10;
+  const ex=bx+(tipX-bx)*v,ey=by+(tipY-by)*v+bend*v**2;
+  ctx.strokeStyle=i<2?'#ad8152':i===9?'#c68445':'#263332';ctx.lineWidth=(10-8*u)*devicePixelRatio;
+  ctx.beginPath();ctx.moveTo(bx+(tipX-bx)*u,by+(tipY-by)*u+bend*u*u);ctx.lineTo(ex,ey);ctx.stroke();
+  ctx.fillStyle='#acac99';ctx.fillRect(ex-2,ey,5,2);
+  if(!hand&&i%2===1){ctx.beginPath();ctx.ellipse(ex+4,ey,4,3,0,0,7);ctx.lineWidth=1;ctx.stroke();}
+ }
+ if(!hand){ctx.fillStyle='#a29d88';ctx.fillRect(bx-W*.012,H*.92,16,11);ctx.strokeStyle='#313d3b';ctx.beginPath();ctx.arc(bx-W*.012+8,H*.92,13,0,5);ctx.stroke();}
+ if(!['wait','bite','nibble','fight','cast'].includes(G.state))return;
+ const travel=G.state==='cast'?Math.min(1,G.age/.65):1;
+ const fx=tipX+(x-tipX)*travel,fy=tipY+bend+(y-tipY-bend)*travel-Math.sin(Math.PI*travel)*H*.15;
+ ctx.strokeStyle='#e6edccaa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tipX,tipY+bend);ctx.quadraticCurveTo((tipX+fx)/2,(tipY+fy)/2+9,fx,fy);ctx.stroke();
+ const dip=G.state==='bite'?Math.min(1,G.age/.24):0;
+ if(hand&&G.state!=='fight'&&dip<1){
+  const top=fy-16*devicePixelRatio*(1-dip)+(G.state==='nibble'?Math.sin(t*14)*3:0);
+  ctx.strokeStyle='#f5e8d3';ctx.lineWidth=3*devicePixelRatio;ctx.beginPath();ctx.moveTo(fx,fy);ctx.lineTo(fx,top);ctx.stroke();ctx.fillStyle='#e66337';ctx.fillRect(fx-2,top,4,5*(1-dip));
+ }
+ ctx.strokeStyle='#ebeac178';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(fx,fy,8+4*Math.sin(t*3),2,0,0,7);ctx.stroke();
+}
+const photos=['shallows.jpg','banks.jpg'].map(src=>{const img=new Image();img.src=src;return img;});
+
+// ===== 游戏逻辑 =====
+function message(main,sub=''){ $('tip-main').textContent=main;$('tip-sub').textContent=sub;}
+function reset(main){G.state='idle';G.hold=false;G.fight=null;G.age=0;$('btn-act').textContent='抛竿';$('tension-box').style.display='none';message(main);syncHUD();}
+function act(){
+ if(G.state==='idle')cast();
+ else if(G.state==='wait'||G.state==='cast')reset('已收回，可以重新选落点。');
+ else if(G.state==='nibble')reset(S.mode==='float'?'提早了，鱼还在试探。':'已收回底竿。');
+ else if(G.state==='bite')strike();
+ else if(G.state==='fight')G.hold=true;
+}
+function cast(){
+ const far=clamp((.86-G.target.y)/.42,0,1);
+ G.castDist=S.mode==='float'?2+far*4:8+far*26;
+ G.deep=S.shore===1&&G.castDist>=14;
+ G.reeds=S.shore===0&&(G.target.x<.45||G.target.x>.73);
+ G.state='cast';G.age=0;G.waitFor=rand(3,9);G.bite=null;
+ $('btn-act').textContent='收回';message('抛竿',G.castDist.toFixed(1)+' 米 · '+(G.deep?'深坎':G.reeds?'草边':'近岸'));
+}
+function bite(){
+ const r=Math.random();
+ const f=G.deep?(r<.76?FISH[2]:r<.91?FISH[1]:FISH[0]):(r<(G.reeds?.90:.67)?FISH[0]:FISH[2]);
+ const max=G.deep?Math.min(f.max,3):Math.min(f.max,.65);
+ const weight=+(f.min+(max-f.min)*Math.random()**1.6).toFixed(2);
+ G.bite={fish:{...f,weight,rarity:grade(f,weight)}};G.state='bite';G.age=0;
+ if(S.mode==='bottom'){bell();message('竿尖压住了','拿竿后开始遛鱼');$('btn-act').textContent='拿竿';}
+}
+function bell(){for(const [delay,freq] of [[0,1480],[90,2120],[176,1630]])setTimeout(()=>sound(freq,.22,'sine',.043),delay);}
+function strike(){
+ const hand=S.mode==='float';
+ G.state='fight';G.hold=false;G.fight={fish:G.bite.fish,distance:G.castDist,tension:0,stamina:1,overT:0,time:0};
+ $('btn-act').textContent=hand?'按住提竿':'按住收线';$('tension-box').style.display='block';
+ message('中鱼',hand?'看竿梢受力，松手压竿。':'听线杯出线，等鱼收力再回线。');fightStep(.01);
+}
+function fightStep(dt){
+ const F=G.fight,hand=S.mode==='float';F.time+=dt;
+ const run=Math.sin(F.time*1.35)>.72;
+ const force=F.fish.weight*F.fish.force*2.9*(.16+.84*F.stamina)*(run?1.45:1);
+ const drag=S.reel===2?4:2;
+ const load=hand?force*(G.hold?1:.55):Math.min(force,drag);
+ F.tension+=(load/(hand?3:drag*1.16)-F.tension)*(1-Math.exp(-dt*12));
+ const slip=hand?0:Math.max(0,force-drag)*.7;
+ const resistance=hand?force/2:force/drag;
+ const gain=G.hold?(hand?2.3:4)/(1+3*resistance**2):0;
+ F.distance+=dt*(slip-gain);F.stamina=Math.max(.04,F.stamina-dt*(.026+.016*Math.min(1,F.tension)));
+ if(slip>.1&&Math.floor(F.time*7)!==F.click){F.click=Math.floor(F.time*7);sound(130+slip*18,.045,'triangle',.024);}
+ F.overT=F.tension>=1?F.overT+dt:0;
+ if(F.overT>.48){reset('受力过久，线断了。');return;}
+ if(F.distance>85){reset('线杯被拉空，鱼逃了。');return;}
+ if(F.distance<.9){land();return;}
+ $('meters').textContent='到岸 '+F.distance.toFixed(1)+' m';
+ $('tbar').style.width=clamp(F.tension*100,0,100)+'%';
+ $('tbar').style.background=F.tension>=.8?'#e95e53':F.tension>=.5?'#e9bd55':'#66bd79';
+}
+function land(){
+ const F=G.fight;const c=F.fish;G.state='result';G.hold=false;
+ const f=c;
+ const rec=(S.book[f.id]?.best||0)<f.weight;
+ if(!S.book[f.id])S.book[f.id]={count:0,best:0,stars:0,blues:0};
+ S.book[f.id].count++;S.book[f.id].best=Math.max(S.book[f.id].best,f.weight);
+ if(f.rarity==='star')S.book[f.id].stars++;
+ if(f.rarity==='blue')S.book[f.id].blues++;
+ const val=Math.round(f.weight*f.price*(f.rarity==='blue'?4:f.rarity==='star'?2:1));
+ S.xp+=Math.round(30+f.weight*12);
+ $('tension-box').style.display='none';$('btn-act').textContent='抛竿';
+ S.pending={id:f.id,weight:f.weight,val,rec};save();showResult(f,val,rec);
+}
+function showResult(f,val,rec){
+ $('m-title').textContent=f.name+(rec?' · 新纪录':'');
+ $('m-title').innerHTML=f.name+(rec?' <span style="color:#f1c75d">新纪录</span>':'')+(f.rarity==='blue'?' <span style="color:#8bc9ff">★蓝鱼</span>':f.rarity==='star'?' <span style="color:#ffd76a">★星鱼</span>':'');
+ $('m-weight').textContent=f.weight.toFixed(2)+' kg';
+ $('m-body').textContent='估价 ₽'+val;
+ $('m-actions').innerHTML='<button class="primary" id="m-sell">收入鱼护</button><button id="m-release">放生</button>';
+ $('modal').classList.add('on');
+ $('m-sell').onclick=()=>{if(!S.pending)return;S.keep.push(S.pending);closeResult();};
+ $('m-release').onclick=()=>{if(!S.pending)return;S.xp+=Math.round(f.weight*12*.7);closeResult();};
+ if(f.rarity!=='normal')prize(f.rarity);
+}
+function closeResult(){S.pending=null;save();$('modal').classList.remove('on');G.state='idle';$('tip-main').textContent='点击水面抛竿';syncHUD();}
+
+// ===== 音效 =====
+let AC=null;
+function sound(freq,dur,type='sine',vol=.15,slide){if(!AC)return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);}catch(e){}}
+function prize(g){const n=g==='blue'?[523,659,784,1047,1319]:[523,659,784,1047];n.forEach((f,i)=>setTimeout(()=>sound(f,.3,'triangle',.16),i*140));}
+
+// ===== HUD =====
+function syncHUD(){
+ $('hud-money').textContent=S.money;$('hud-lv').textContent=1+Math.floor(Math.sqrt(S.xp/100));$('place').textContent=shores[S.shore];
+ for(const b of document.querySelectorAll('[data-m]'))b.classList.toggle('active',S.mode===b.dataset.m);
+}
+function openBase(){
+ if(G.state!=='idle'){message('请先收回或结束这一竿。');return;}
+ G.state='base';$('base').classList.add('on');baseUI();
+}
+function baseUI(){
+ const total=S.keep.reduce((n,c)=>n+c.val,0),index=S.keep.findIndex(c=>c.id==='bream'&&c.weight>=.45);
+ const section=$('baseBody');section.replaceChildren();
+ function line(tag,text){const el=document.createElement(tag);el.textContent=text;section.append(el);}
+ function button(text,enabled,action){const b=document.createElement('button');b.textContent=text;b.disabled=!enabled;b.onclick=()=>{action();save();syncHUD();if(G.state==='base')baseUI();};section.append(b);}
+ line('p','余额 ₽'+S.money+' · 鱼护 '+S.keep.length+' 条');
+ line('h3','鱼市收购');line('p',S.ordered?'欧鳊订单已交付。':'收一条 450 克以上欧鳊，按鱼价另付 ₽90。旧码头外侧的深坎适合底钓。');
+ if(!S.ordered)button('交付欧鳊',index>=0,()=>{S.money+=90+S.keep[index].val;S.keep.splice(index,1);S.ordered=true;});
+ if(S.keep.length)line('p',S.keep.slice(-5).map(c=>FISH.find(f=>f.id===c.id).name+' '+c.weight.toFixed(2)+' kg').join(' / '));
+ button('整护出售 ₽'+total,total>0,()=>{S.money+=total;S.keep=[];});
+ line('h3','钓具柜');line('p',S.reel?'底竿 · '+(S.reel===2?4:2)+' kgf 泄力轮 · 沉底钩饵':'手竿 · 固定线 · 袖钩 · 蚯蚓');
+ const cost=S.reel?150:125;
+ if(S.reel<2)button(S.reel?'换 4 kgf 轮 ₽150':'配底竿与 2 kgf 轮 ₽125',S.money>=cost,()=>{S.money-=cost;S.reel++;S.mode='bottom';});
+ line('h3','出钓岸位');
+ shores.forEach((name,i)=>button(name,true,()=>{S.shore=i;G.target={x:i?.60:.32,y:i?.51:.68};$('base').classList.remove('on');reset('点击水面下竿');}));
+}
+$('toBase').onclick=openBase;
+function advance(dt){
+ G.age=(G.age||0)+dt;
+ if(G.state==='cast'&&G.age>=.65){G.state='wait';G.age=0;message(S.mode==='float'?'看漂，没入水中再提竿。':'底竿已架好，等铃响。');}
+ else if(G.state==='wait'&&G.age>=G.waitFor){G.state='nibble';G.age=0;$('btn-act').textContent=S.mode==='float'?'提竿':'收回';}
+ else if(G.state==='nibble'&&G.age>=1.25)bite();
+ else if(G.state==='bite'&&S.mode==='float'&&G.age>2.5)reset('漂又立起来了，这口错过了。');
+ else if(G.state==='bite'&&S.mode==='bottom'&&G.age>=5){bell();G.age=0;}
+ else if(G.state==='fight')fightStep(dt);
+}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.08,(now-last)/1000);last=now;
+ if(!document.hidden){
+  S.time=(S.time+dt*1.8)%1440;
+  $('hud-clock').textContent=[Math.floor(S.time/60),Math.floor(S.time)%60].map(v=>String(v).padStart(2,'0')).join(':');
+  advance(dt);paint(now/1000);
+ }
+ requestAnimationFrame(loop);
+}
+function canvasClick(e){
+ if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}
+ if(AC.state==='suspended')AC.resume();
+ const r=cvs.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ if(G.state==='idle'){if(y<.43||y>.88)return;G.target={x:clamp(x,.2,.8),y:clamp(y,.43,.85)};act();}
+ else if(['wait','nibble'].includes(G.state)){act();} // 提前收回
+ else if(G.state==='bite'){strike();}
+}
+cvs.addEventListener('click',canvasClick);
+$('btn-act').addEventListener('pointerdown',e=>{e.preventDefault();if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}if(AC.state==='suspended')AC.resume();if(G.state==='fight'){G.hold=true;}else act();});
+window.addEventListener('pointerup',()=>{G.hold=false;});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
+ if(G.state!=='idle')return;
+ if(b.dataset.m==='bottom'&&!S.reel){openBase();return;}
+ S.mode=b.dataset.m;syncHUD();save();message('点击水面抛竿');
+});
+window.addEventListener('blur',()=>{G.hold=false;});
+window.addEventListener('pointercancel',()=>{G.hold=false;});
+// ===== 启动 =====
+resize();syncHUD();
+if(S.pending){const c=S.pending,f=FISH.find(f=>f.id===c.id);G.state='result';showResult({...f,weight:c.weight,rarity:grade(f,c.weight)},c.val,c.rec);}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
