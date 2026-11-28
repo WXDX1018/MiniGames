@@ -442,6 +442,7 @@ body::before{
           </div>
         </div>
         <div class="grp mid">
+          <button class="glass chip" id="ui-method">钓法 · 浮漂</button>
           <button class="glass chip" id="ui-speed">时间 ×1</button>
           <div class="glass envbox"><b id="ui-clock">07:30</b><span id="ui-day">第 1 天</span></div>
           <div class="glass envbox"><b id="ui-weather">晴</b><span id="ui-bite">鱼口 一般</span></div>
@@ -636,12 +637,12 @@ const FISH = [
 ];
 
 const RODS = [
-  { id:"bamboo", name:"竹制手竿", range:24, reel:1.00, price:0,
-    desc:"祖父留下的竹竿。轻巧顺手，但抛不远，遇到大鱼只能靠泄力磨。" },
-  { id:"carbon", name:"碳素手竿", range:32, reel:1.35, price:380,
+  { id:"bamboo", name:"竹制手竿", type:"hand", range:24, reel:1.00, price:0, drag:0,
+    desc:"祖父留下的竹竿。轻巧顺手，但没有渔轮卸力，大鱼全靠手上的功夫硬磨。" },
+  { id:"carbon", name:"碳素手竿", type:"hand", range:32, reel:1.35, price:380, drag:0,
     desc:"轻、硬、挺。抛投更远更准，收线效率也高，是进阶钓手的标配。" },
-  { id:"surf",   name:"远投竿",   range:44, reel:1.55, price:980,
-    desc:"三米六的长竿配大导环，能把饵送到湖心深水，够得着大鱼的窝子。" }
+  { id:"surf",   name:"远投纺车轮", type:"reel", range:44, reel:1.55, price:980, drag:1.0,
+    desc:"三米六的长竿配纺车轮。有泄力卸力，鱼一冲就出线，搏大鱼更从容；也能把饵送到湖心深水。" }
 ];
 
 const LINES = [
@@ -695,6 +696,7 @@ function defaultState() {
     v: SAVE_VER,
     money: 120, xp: 0, day: 1, time: 480, weather: "clear", wxTimer: 0,
     spot: "reeds", unlocked: ["reeds"],
+    method: "float",           // float 浮漂钓 | bottom 底钓
     rod: "bamboo", line: "nylon2", hook: "small", bait: "worm",
     baitDepth: 1.2,
     baits: { bread: 6, worm: 12, corn: 4, bloodworm: 2, shrimp: 2, lure: 2 },
@@ -786,10 +788,17 @@ function sanitizeState(d) {
     for (const f of FISH) {
       const b = d.book[f.id];
       if (b && typeof b.n === "number") {
-        out.book[f.id] = { n: clamp(Math.round(b.n), 0, 999999), best: clamp(+b.best || 0, 0, 200) };
+        out.book[f.id] = {
+          n: clamp(Math.round(b.n), 0, 999999),
+          best: clamp(+b.best || 0, 0, 200),
+          star: clamp(Math.round(b.star) || 0, 0, 99999),
+          blue: clamp(Math.round(b.blue) || 0, 0, 99999)
+        };
       }
     }
   }
+  out.starCount = clamp(Math.round(d.starCount) || 0, 0, 99999);
+  out.blueCount = clamp(Math.round(d.blueCount) || 0, 0, 99999);
   if (d.best && typeof d.best === "object") {
     out.best = {};
     for (const f of FISH) {
@@ -1088,6 +1097,11 @@ const Sound = {
   bite()   { this.tone(720, 0.10, "triangle", 0.16, 420); this.noise(0.08, 0.06, 1200); },
   hookset(){ this.tone(320, 0.16, "square", 0.10, 620); this.noise(0.20, 0.10, 600); },
   reel()   { this.tone(rand(1500, 1900), 0.03, "square", 0.03); },
+  /* 泄力滋滋声：带轮杆出线时的高频报警，强度随张力 */
+  dragBuzz(intensity) {
+    this.tone(rand(1800, 2400) + intensity * 800, 0.05, "sawtooth", 0.03 + intensity * 0.05);
+    this.noise(0.04, 0.02 + intensity * 0.04, 2400);
+  },
   snap()   { this.noise(0.22, 0.30, 1600); this.tone(240, 0.30, "sawtooth", 0.13, 60); },
   coin()   { this.tone(880, 0.09, "triangle", 0.12); setTimeout(() => this.tone(1320, 0.16, "triangle", 0.11), 70); },
   fail()   { this.tone(220, 0.24, "sine", 0.10, 130); },
@@ -1112,6 +1126,7 @@ const UI = {
   money: $("ui-money"), level: $("ui-level"), xp: $("ui-xp"),
   clock: $("ui-clock"), day: $("ui-day"), weather: $("ui-weather"), bite: $("ui-bite"),
   speed: $("ui-speed"), tackle: $("ui-tackle"), prompt: $("ui-prompt"),
+  method: $("ui-method"),
   fight: $("ui-fight"), toasts: $("ui-toasts"),
   modal: $("modal"), modalTitle: $("modal-title"), modalBody: $("modal-body"),
   modalKicker: $("modal-kicker"), cover: $("cover"),
@@ -1914,11 +1929,25 @@ function drawFishShadow(f, t) {
   ctx.fill();
 
   if (f.hooked) {
-    ctx.strokeStyle = "rgba(240,120,70,0.5)";
-    ctx.lineWidth = 1.4;
+    /* 星鱼金色光晕、蓝鱼蓝色光晕，普通鱼橙色描边 */
+    if (f.tier === "blue") {
+      ctx.strokeStyle = "rgba(110,190,255,0.85)";
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = "rgba(110,190,255,0.9)";
+      ctx.shadowBlur = 12;
+    } else if (f.tier === "star") {
+      ctx.strokeStyle = "rgba(240,200,60,0.9)";
+      ctx.lineWidth = 2.0;
+      ctx.shadowColor = "rgba(240,200,60,0.85)";
+      ctx.shadowBlur = 10;
+    } else {
+      ctx.strokeStyle = "rgba(240,120,70,0.5)";
+      ctx.lineWidth = 1.4;
+    }
     ctx.beginPath();
     ctx.ellipse(0, 0, s * 0.62, s * 0.34, 0, 0, TAU);
     ctx.stroke();
+    ctx.shadowBlur = 0;
   }
   ctx.restore();
 }
@@ -1934,7 +1963,8 @@ function rodTip() {
     : (WORLD.bobber ? WORLD.bobber : (G.mode === "fight" && G.fight ? G.fight.fishPos : null));
   if (target) ang = Math.atan2(target.y - baseY, target.x - baseX);
   const len = 66 * s;
-  const bend = G.mode === "fight" ? 8 * s : 0;
+  /* 竿弯曲随张力变化：张力越高弯得越狠（5 段弯曲的视觉来源） */
+  const bend = G.mode === "fight" ? (2 + 14 * clamp(G.fight.tension, 0, 1.2)) * s : 0;
   const tx = baseX + Math.cos(ang) * len;
   const ty = baseY + Math.sin(ang) * len;
   return { bx: baseX, by: baseY, tx, ty, ang, len, bend };
@@ -1981,7 +2011,10 @@ function drawRig(t) {
   const bendX = R.tx - Math.cos(R.ang) * R.len * 0.5;
   const bendY = R.ty - Math.sin(R.ang) * R.len * 0.5;
   const perp = R.ang + Math.PI / 2;
-  const bendAmt = mode === "fight" ? 10 * s * G.fight.tension : (mode === "cast" ? 6 * s : 2 * s);
+  /* 竿弯曲：张力越高弯得越狠，非线性（低张力几乎直，高张力剧烈弯）*/
+  const bendAmt = mode === "fight"
+    ? (1.5 + 16 * Math.pow(clamp(G.fight.tension, 0, 1.1), 1.5)) * s
+    : (mode === "cast" ? 6 * s : 2 * s);
   ctx.beginPath();
   ctx.moveTo(R.bx, R.by);
   ctx.quadraticCurveTo(
@@ -2759,7 +2792,9 @@ function beginBite() {
   const f = makeFish(cand.sp, cand.sizeRatio, G.bob.x, G.bob.y, cand.tier, cand.weight);
   f.state = "nibble";
   f.speed = 8;
-  G.bite = { phase: "nibble", t: 0, taps: randi(2, 4), tapT: 0.55, fish: f, window: 0 };
+  /* 底钓：咬口更省心；路亚：掠食鱼突袭直接咬住，都不用精确刺鱼 */
+  const autoHook = S.method === "bottom" || S.method === "lure";
+  G.bite = { phase: "nibble", t: 0, taps: randi(2, 4), tapT: 0.55, fish: f, window: 0, autoHook };
   syncPrompt();
 }
 
@@ -2782,7 +2817,8 @@ function startTake() {
   if (!B) return;
   B.phase = "take";
   B.t = 0;
-  B.window = hook().window * rand(0.86, 1.14);
+  /* 底钓：刺鱼窗口放宽一倍（信号器响，不用盯漂的精确时机） */
+  B.window = hook().window * rand(0.86, 1.14) * (B.autoHook ? 2.0 : 1);
   const b = G.bob;
   if (b) {
     b.submerge = 1;
@@ -2791,6 +2827,8 @@ function startTake() {
     spawnSplash(b.x, b.y, 10, 1.3);
   }
   Sound.bite();
+  /* 底钓自动中鱼：信号器响了，玩家不用抢时机，直接钩牢 */
+  if (B.autoHook) { hookSuccess(); return; }
   syncPrompt();
 }
 
@@ -2809,7 +2847,15 @@ function updateWait(dt) {
   }
 
   if (!G.bite) {
-    if (w.lam > 0 && Math.random() < 1 - Math.exp(-w.lam * dt)) {
+    /* 路亚：只有收线（拟饵游动）时掠食鱼才会追上来咬，松开则饵停不咬 */
+    if (S.method === "lure") {
+      if (G.input.reel) {
+        if (w.lam > 0 && Math.random() < 1 - Math.exp(-w.lam * 2.2 * dt)) {
+          beginBite();
+          return;
+        }
+      }
+    } else if (w.lam > 0 && Math.random() < 1 - Math.exp(-w.lam * dt)) {
       beginBite();
       return;
     }
@@ -2896,7 +2942,7 @@ function hookSuccess() {
 /* ============================================================
    17. 搏鱼
    ============================================================ */
-const BEHAVIOR_MUL = { run: 1.32, hold: 0.86, thrash: 1.08, rest: 0.44 };
+const BEHAVIOR_MUL = { run: 1.32, hold: 0.86, thrash: 1.08, rest: 0.44, shake: 0.34 };
 
 function startFight(f, dist) {
   const dir = norm(G.bob.x - VIEW.angler.x, G.bob.y - VIEW.angler.y);
@@ -2906,6 +2952,7 @@ function startFight(f, dist) {
     distance: startDist, startDist,
     tension: 0.18, stamina: 1,
     behavior: "hold", bT: rand(0.9, 1.8), warnT: 0, pending: null,
+    shakeT: 0,
     baseAng: Math.atan2(dir.y, dir.x),
     lateral: rand(-0.12, 0.12),
     fishPos: { x: G.bob.x, y: G.bob.y },
@@ -2940,6 +2987,8 @@ function updateFight(dt) {
   F.elapsed += dt;
 
   const st = STYLE[F.sp.style] || STYLE.steady;
+  /* sizeRatio：个体在鱼种重量区间内的位置，状态机和拉力都要用，提前算好 */
+  const sizeRatio = clamp((F.weight - F.sp.min) / Math.max(0.001, F.sp.max - F.sp.min), 0, 1);
 
   /* 冲刺预告：先炸水花，再真正发力，给玩家 0.6–0.9 秒反应 */
   if (F.warnT > 0) {
@@ -2954,17 +3003,20 @@ function updateFight(dt) {
     }
   }
 
-  if (F.bT <= 0 && !F.pending) {
+  if (F.bT <= 0 && !F.pending && F.shakeT <= 0) {
     const pRun = st.run * (0.55 + F.stamina * 0.7);
     const pHold = st.hold;
     const pThrash = st.thrash * (0.45 + F.stamina * 0.8);
     const pRest = st.rest * (0.55 + (1 - F.stamina) * 1.5);
-    const total = pRun + pHold + pThrash + pRest;
+    /* 摆头：独立的"转身"事件，概率随鱼体力与体型变化，大鱼更爱甩 */
+    const pShake = 0.22 * (0.5 + F.stamina * 0.8) * (0.6 + sizeRatio * 0.7);
+    const total = pRun + pHold + pThrash + pRest + pShake;
     let k = Math.random() * total;
     let nb = "hold";
     if (k < pRun) nb = "run";
     else if (k < pRun + pHold) nb = "hold";
     else if (k < pRun + pHold + pThrash) nb = "thrash";
+    else if (k < pRun + pHold + pThrash + pShake) nb = "shake";
     else nb = "rest";
 
     if (nb === "run" && F.stamina > 0.18) {
@@ -2975,38 +3027,81 @@ function updateFight(dt) {
       spawnSplash(F.fishPos.x, F.fishPos.y, 9, 1.05);
       spawnRipple(F.fishPos.x, F.fishPos.y, 46, { ttl: 1.0, a: 0.42, w: 2.1 });
       Sound.tone(84, 0.28, "triangle", 0.055, 58);
+    } else if (nb === "shake") {
+      /* 摆头：鱼突然转身，线瞬间松掉，力度条骤降，玩家要抢收线 */
+      F.behavior = "shake";
+      F.shakeT = rand(0.22, 0.4);
+      F.bT = 99;
+      /* 瞬间的"线松"：张力直接跳水，而不是平滑回落 */
+      F.tension *= 0.45;
+      /* 鱼横向突然换向 —— 视觉上"转身" */
+      F.lateral *= -1.4;
+      F.lateral = clamp(F.lateral, -0.6, 0.6);
+      Sound.tone(300, 0.12, "sine", 0.08, 180);
     } else {
       F.behavior = nb;
       F.bT = rand(st.dur[0], st.dur[1]) * (F.stamina < 0.18 ? 1.6 : 1);
     }
   }
   F.bT -= dt;
+  if (F.shakeT > 0) {
+    F.shakeT -= dt;
+    if (F.shakeT <= 0) {
+      F.behavior = "hold";
+      F.bT = rand(0.7, 1.4);
+    }
+  }
 
   /* 拉力 */
-  const sizeRatio = clamp((F.weight - F.sp.min) / Math.max(0.001, F.sp.max - F.sp.min), 0, 1);
-  let pull = F.sp.str * (0.55 + 0.45 * sizeRatio) * (0.70 + 0.50 * F.stamina) * BEHAVIOR_MUL[F.behavior];
-  if (F.behavior === "run") pull *= 1.14;          // 冲刺时硬顶，张力会明显上冲
-  if (F.stamina <= 0.001) pull *= 0.42;
-  const load = pull / line().max;
+  /* 鱼的"基础拉力地板"：鱼越大、越活跃，地板越高。
+     这是张力的被动来源 —— 玩家不操作时张力也回不到零，只能回到这个地板。 */
+  let baseLoad = F.sp.str * (0.70 + 0.60 * sizeRatio) * (0.70 + 0.50 * F.stamina) * BEHAVIOR_MUL[F.behavior] / line().max;
+  if (F.behavior === "run") baseLoad *= 1.18;   // 冲刺抬高地板，但不至于瞬间爆炸
+  if (F.stamina <= 0.001) baseLoad *= 0.42;
+
+  /* 泄力：带轮杆在鱼发力时出线，压低"地板"，让张力更从容；
+     手杆无泄力，地板直接砸向最弱环。
+     关键差异：带轮杆【全程】都比手杆更从容（不只是冲刺时），
+     因为泄力把基础拉力也吸收掉一部分。 */
+  const hasDrag = rod().type === "reel" && rod().drag > 0;
+  if (hasDrag) {
+    /* 带轮杆：基础拉力被泄力吸收一部分，全状态生效 */
+    const passive = baseLoad * 0.22;
+    baseLoad = Math.max(0.25, baseLoad - passive);
+    /* 冲刺/甩头时额外泄力 + 出线 + 滋滋声 */
+    if (F.behavior === "run" || F.behavior === "thrash") {
+      const relief = clamp((baseLoad - 0.5) * 0.72, 0, 1.4);
+      baseLoad = Math.max(0.38, baseLoad - relief);
+      if (F.behavior === "run") F.distance += relief * 0.7 * dt;
+      F.dragSnd = (F.dragSnd || 0) - dt;
+      if (F.dragSnd <= 0) {
+        F.dragSnd = clamp(0.12 - relief * 0.05, 0.04, 0.12);
+        Sound.dragBuzz(clamp(relief, 0, 1.2));
+      }
+    }
+  }
 
   const inp = G.input;
   if (inp.give) {
+    /* 松手泄力：张力快速回落，但鱼会拉开距离 */
     F.tension = Math.max(0, F.tension - 7.0 * dt);
     F.distance += (2.4 * (0.55 + F.stamina)) * dt;
   } else if (inp.reel) {
-    /* 收线张力随负载上升；顶到 1 附近必须松手，装备只扩大容错 */
-    const sprint = F.behavior === "run" ? 0.3 : 0;      // 冲刺时继续硬收，张力直接冲红
-    const target = clamp(0.08 + load * 0.98 + sprint, 0, 1.4);
-    F.tension += (target - F.tension) * Math.min(1, 5.0 * dt);
-    const tq = clamp(F.tension / 0.72, 0, 1);
-    const over = clamp((F.tension - 0.92) / 0.2, 0, 1);   // 接近断线时收线效率骤降
-    const eff = (0.16 + 0.84 * tq) * (1 - over * 0.55);
+    /* 收线：张力缓慢攀升（不是瞬间顶爆），给玩家松手的反应时间。
+       鱼越大、越挣扎，张力爬得越快；冲刺时继续硬收才会快速冲红。
+       张力越高收得越快 —— 玩家要在"贪效率"和"怕断线"之间权衡。 */
+    const sprint = F.behavior === "run" ? 0.22 : 0;   // 冲刺时硬收，张力上升更快
+    const target = clamp(baseLoad * 0.70 + 0.18 + sprint, 0, 1.1);
+    F.tension += (target - F.tension) * Math.min(1, 2.2 * dt);   // 平缓攀升
+    const tq = clamp((F.tension - 0.15) / 0.75, 0, 1);
+    const eff = 0.30 + 1.30 * tq;
     F.distance -= 1.75 * rod().reel * eff * dt;
   } else {
-    const target = Math.max(0, load * 0.26 - 0.10);
-    F.tension += (target - F.tension) * Math.min(1, 5.0 * dt);
+    /* 既不收也不松：张力回到"地板"，鱼缓慢恢复或小幅度拉线 */
+    const target = Math.max(0, baseLoad * 0.55 - 0.05);
+    F.tension += (target - F.tension) * Math.min(1, 3.5 * dt);
     if (F.behavior === "run") {
-      F.distance += st.lineOut * (0.55 + 0.5 * F.stamina) * dt;
+      F.distance += st.lineOut * (0.55 + 0.5 * F.stamina) * dt * (hasDrag ? 0.55 : 1);
     } else if (F.behavior === "thrash") {
       F.distance += st.lineOut * (0.55 + 0.5 * F.stamina) * dt * 0.3;
     }
@@ -3040,10 +3135,10 @@ function updateFight(dt) {
     Sound.reel();
   }
 
-  /* 断线 */
+  /* 断线：张力顶到最弱环，要给玩家反应时间（0.7 秒），不是瞬间暴毙 */
   if (F.tension >= 1) {
     F.breakT += dt;
-    if (F.breakT > 0.32) { breakLine(); return; }
+    if (F.breakT > 0.7) { breakLine(); return; }
   } else {
     F.breakT = Math.max(0, F.breakT - dt * 2);
   }
@@ -3078,12 +3173,13 @@ function updateFight(dt) {
   UI.fDist.textContent = F.distance.toFixed(1) + " m";
   UI.fTip.textContent = F.warnT > 0
     ? "水花炸开 —— 它要冲了，松手准备"
-    : (F.slackT > 2.5 ? "线松太久了 —— 快收一点"
-      : (F.weight > hook().cap && F.bend > 0.45 ? "钩条在受力，随时会被拉直"
-        : (F.stamina < 0.05 ? "鱼已力竭 —— 稳住收线"
-          : (F.behavior === "run" ? "鱼在冲刺，松手或泄力"
-            : (F.behavior === "thrash" ? "鱼在甩头，注意张力尖峰"
-              : (F.tension > 0.86 ? "危险！松手泄力" : "按住收线"))))));
+    : (F.behavior === "shake" ? "鱼转身了 —— 线松了，快收线抢回来！"
+      : (F.slackT > 2.5 ? "线松太久了 —— 快收一点"
+        : (F.weight > hook().cap && F.bend > 0.45 ? "钩条在受力，随时会被拉直"
+          : (F.stamina < 0.05 ? "鱼已力竭 —— 稳住收线"
+            : (F.behavior === "run" ? "鱼在冲刺，松手或泄力"
+              : (F.behavior === "thrash" ? "鱼在甩头，注意张力尖峰"
+                : (F.tension > 0.86 ? "危险！松手泄力" : "按住收线")))))));
 }
 
 function breakLine() {
@@ -3133,9 +3229,11 @@ function landFish() {
   if (!F) return;
   const sp = F.sp;
   const weight = Math.round(F.weight * 100) / 100;
-  const value = Math.max(6, Math.round(weight * sp.price));
-  const isRecord = !S.best[sp.id] || weight > S.best[sp.id];
   const tier = F.f.tier || "common";
+  /* 稀有鱼价值加成：星鱼 ×2，蓝鱼 ×4 */
+  const tierMul = tier === "blue" ? 4 : tier === "star" ? 2 : 1;
+  const value = Math.max(6, Math.round(weight * sp.price * tierMul));
+  const isRecord = !S.best[sp.id] || weight > S.best[sp.id];
 
   WORLD.fishes = WORLD.fishes.filter(x => x !== F.f);
 
@@ -3151,9 +3249,9 @@ function landFish() {
     S.best[sp.id] = weight;
     S.book[sp.id].best = weight;
   }
-  // 星/蓝计数（用于图鉴/统计）
-  if (tier === "star") S.starCount = (S.starCount || 0) + 1;
-  if (tier === "blue") S.blueCount = (S.blueCount || 0) + 1;
+  // 星/蓝计数（全局 + 每种鱼分别记）
+  if (tier === "star") { S.starCount = (S.starCount || 0) + 1; S.book[sp.id].star = (S.book[sp.id].star || 0) + 1; }
+  if (tier === "blue") { S.blueCount = (S.blueCount || 0) + 1; S.book[sp.id].blue = (S.book[sp.id].blue || 0) + 1; }
 
   const c = {
     sp, weight, lenCm: Math.round(F.lenCm), value, isRecord, tier,
@@ -3394,6 +3492,7 @@ function syncHUD() {
   UI.weather.textContent = (WEATHER[S.weather] || WEATHER.clear).name;
   UI.bite.textContent = "鱼口" + (G.bob ? " " : "≈") + biteRating();
   UI.speed.textContent = "时间 ×" + G.timeScale;
+  UI.method.textContent = S.method === "bottom" ? "钓法 · 底钓" : S.method === "lure" ? "钓法 · 路亚" : "钓法 · 浮漂";
 
   if (lv > lastLevel) {
     lastLevel = lv;
@@ -3419,8 +3518,8 @@ function syncPrompt() {
       : "";
     if (G.bite && G.bite.phase === "take") txt = "<b>刺鱼！</b> 点击水面 / 空格";
     else if (G.bite) txt = "有鱼在试探，沉住气……";
-    else if (G.wait && G.wait.lam <= 0) txt = info + " · <b>这个水层没有鱼讯</b>";
-    else txt = info + " · 盯住浮漂";
+    else if (G.wait && G.wait.lam <= 0) txt = info + " · <b>这个水层没有鱼讯</b> · ESC 收杆";
+    else txt = info + " · 盯住浮漂 · ESC 收杆";
   } else if (G.mode === "fight") txt = "";
 
   UI.prompt.innerHTML = txt;
@@ -3584,17 +3683,24 @@ function buildBook() {
   const cards = FISH.map(f => {
     const b = S.book[f.id];
     const rec = b && S.best[f.id] >= f.max * 0.86;
+    const starN = (S.book[f.id] && S.book[f.id].star) || 0;
+    const blueN = (S.book[f.id] && S.book[f.id].blue) || 0;
+    const rarityLine = (starN || blueN)
+      ? '<div class="fs"><span>星鱼 <b style="color:#ffd76a">' + starN + '</b></span><span>蓝鱼 <b style="color:#8fd0ff">' + blueN + "</b></span></div>"
+      : "";
     return '<div class="fiche ' + (b ? "" : "unknown") + '">' +
       (rec ? '<span class="rec">纪录</span>' : "") +
       '<div class="fn">' + (b ? f.name : "？？？") + '<span class="tag">' + (b ? b.n + " 条" : "未记录") + "</span></div>" +
       '<div class="fl">' + (b ? f.latin : "&nbsp;") + "</div>" +
       '<div class="fs"><span>水层 <b>' + (b ? f.layerName : "—") + "</b></span><span>₽" + f.price + "/kg</span></div>" +
       '<div class="fs"><span>最大 <b>' + (b ? S.best[f.id].toFixed(2) + " kg" : "—") + "</b></span>" +
-      "<span>偏好 <b>" + (b ? bestBaitName(f) : "—") + "</b></span></div></div>";
+      "<span>偏好 <b>" + (b ? bestBaitName(f) : "—") + "</b></span></div>" +
+      rarityLine + "</div>";
   }).join("");
   openModal("鱼类图鉴", "СПРАВОЧНИК · 渔获", 
     '<p class="note">已记录 <b style="color:#e2c46a">' + got + " / " + FISH.length + "</b> 种 · 累计上岸 " + S.totalCatch +
-    " 条。同一片水域里，鱼各占一层水 —— 图鉴里记着它们待的水层和最认的饵。体型有上限，接近上限的个体会打上「纪录」。</p>" +
+    " 条 · 星鱼 <b style=\"color:#ffd76a\">" + (S.starCount || 0) + "</b> · 蓝鱼 <b style=\"color:#8fd0ff\">" + (S.blueCount || 0) +
+    "</b>。同一片水域里，鱼各占一层水 —— 图鉴里记着它们待的水层和最认的饵。体型有上限，接近上限的个体会打上「纪录」。</p>" +
     '<div class="bookgrid">' + cards + "</div>");
 }
 
@@ -3965,9 +4071,22 @@ function bindInput() {
     if (!G.started || G.paused || G.tutOpen) return;
     Sound.init(); Sound.resume();
     const p = canvasPoint(e);
-    if (e.button === 2) { if (G.mode === "fight") G.input.give = true; return; }
+    if (e.button === 2) {
+      if (G.mode === "fight") { G.input.give = true; return; }
+      if (G.mode === "wait") { recallLine("收起钓线 —— 这一竿不钓了。"); return; }
+      return;
+    }
     if (G.mode === "fight") { G.input.reel = true; return; }
-    if (G.mode === "wait") { strike(); return; }
+    if (G.mode === "wait") {
+      /* 路亚：按住收线诱鱼（拟饵游动），快速点一下才是刺鱼 */
+      if (S.method === "lure") {
+        G.input.reel = true;
+        try { cvs.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        return;
+      }
+      strike();
+      return;
+    }
     if (G.mode === "idle") {
       beginAim(p.x, p.y);
       try { cvs.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -4023,6 +4142,7 @@ function bindInput() {
     } else if (k === "Escape") {
       if (UI.modal.classList.contains("on")) closeModal();
       else if (G.mode === "aim") { WORLD.aim.active = false; G.mode = "idle"; syncPrompt(); syncDepthUI(); }
+      else if (G.mode === "wait") { recallLine("收起钓线 —— 这一竿不钓了。"); }
     } else if (k === "[" || k === ",") {
       setBaitDepth(S.baitDepth - 0.2);
     } else if (k === "]" || k === ".") {
@@ -4208,6 +4328,18 @@ function bindInput() {
     syncHUD();
   });
 
+  UI.method.addEventListener("click", () => {
+    if (G.mode !== "idle") { toast("先等这一竿结束再换钓法。", "", 1600); return; }
+    S.method = S.method === "float" ? "bottom" : S.method === "bottom" ? "lure" : "float";
+    if (S.method === "lure") {
+      if (S.bait !== "lure") S.bait = "lure";
+      toast("路亚：用亮片拟饵，抛出去后按住收线诱鱼，掠食鱼会追上来咬。", "", 3000);
+    } else if (S.method === "bottom") {
+      if (rod().type !== "reel") toast("底钓建议配带轮杆（商店里有远投纺车轮），不过先用手竿也行。", "", 2600);
+    }
+    saveGame(); syncHUD(); syncPrompt();
+  });
+
   window.addEventListener("resize", onResize);
 }
 
@@ -4283,8 +4415,13 @@ function firstTips() {
 function loop(now) {
   const dt = Math.min(0.05, Math.max(0, (now - loop.last) / 1000));
   loop.last = now;
-  update(dt);
-  render(now / 1000, dt);
+  /* 兜底：任何一帧的异常都不应该让整个游戏循环死掉（画面冻结） */
+  try {
+    update(dt);
+    render(now / 1000, dt);
+  } catch (err) {
+    if (!loop.warned) { loop.warned = true; console.error("帧异常：", err); }
+  }
   requestAnimationFrame(loop);
 }
 loop.last = performance.now();

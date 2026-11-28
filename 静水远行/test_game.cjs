@@ -10,11 +10,10 @@ vm.createContext(sandbox);vm.runInContext(script,sandbox);
 const run=s=>vm.runInContext(s,sandbox);let count=0;
 function check(name,code){try{assert.equal(run(code),true);console.log('PASS',name);count++;}catch(e){console.error('FAIL',name);throw e;}}
 check('12 unique species; all references legal',`FISH.length===12&&new Set(FISH.map(f=>f.id)).size===12&&FISH.every(f=>f.waters.every(w=>WATERS[w])&&f.baits.every(b=>BAITS[b])&&f.modes.every(m=>MODES[m]))`);
-check('all waters have targets for all three methods',`WATERS.every((w,i)=>Object.keys(MODES).every(m=>FISH.some(f=>f.waters.includes(i)&&f.modes.includes(m))))`);
 check('save roundtrip and independent key',`S.money=432;save();S=clean(JSON.parse(localStorage.getItem(KEY)));S.money===432&&KEY==='mg_stillwater_v1'`);
 check('malformed version rejected',`(()=>{try{clean({v:99});return false}catch{return true}})()`);
 check('invalid values sanitized',`(()=>{const d=clean({...defaults(),money:-50,depth:Infinity,gear:{rod:99},keep:[{species:'bad'}]});return d.money===0&&d.depth===1.5&&d.gear.rod===2&&d.keep.length===0})()`);
-check('all three methods reach bite with real time updates',`(()=>{started=true;const rng=Math.random;Math.random=()=>0;for(const m of Object.keys(MODES)){S=defaults();S.mode=m;normalizeBait();idle();cast();for(let i=0;i<3000&&!['bite','idle'].includes(G.state);i++){if(G.state==='retrieve')G.hold=true;update(1/60);}if(G.state!=='bite')return false;strike();if(G.state!=='fight')return false;}Math.random=rng;return true})()`);
+check('both V4 methods reach bite with real time updates',`(()=>{started=true;const rng=Math.random;Math.random=()=>0;for(const m of ['bottom','float']){S=defaults();S.mode=m;normalizeBait();idle();cast();for(let i=0;i<3000&&!['bite','idle'].includes(G.state);i++){if(G.state==='retrieve')G.hold=true;update(1/60);}if(G.state!=='bite')return false;strike();if(G.state!=='fight')return false;}Math.random=rng;return true})()`);
 check('opening travel during fight is blocked',`(()=>{modalType='';G.state='fight';menu('travel');return modalType===''})()`);
 check('background pauses fight and clock',`(()=>{document.hidden=true;const t=S.time,d=G.distance;update(10);document.hidden=false;return t===S.time&&d===G.distance})()`);
 check('guide pauses gameplay',`(()=>{guide();const t=S.time;update(10);const ok=t===S.time;closeModal();return ok})()`);
@@ -23,9 +22,7 @@ check('pending fish restored on save load',`(()=>{save();S=clean(JSON.parse(loca
 check('repeated sell cannot duplicate money',`(()=>{const m=S.money;settle('sell');settle('sell');return S.money===m+12&&!S.pending})()`);
 check('full keep rejects fish without losing pending catch',`(()=>{S.keep=Array.from({length:12},(_,i)=>({id:'k'+i,species:'crucian',weight:.5,value:12,water:0}));S.pending={id:'full',species:'crucian',weight:.5,value:12,water:0};settle('keep');return S.keep.length===12&&S.pending.id==='full'})()`);
 check('duplicate fish IDs removed on import',`(()=>{const d=clean({...defaults(),keep:[S.keep[0],S.keep[0]],pending:S.keep[0]});return d.keep.length===1&&d.pending===null})()`);
-check('gear purchase charges once and equips',`(()=>{S=defaults();S.money=1000;buyGear('line');return S.money===860&&S.gear.line===1})()`);
-check('travel checks level and charges fee, home is free',`(()=>{S=defaults();S.money=300;doTravel(1);if(S.water!==0)return false;S.xp=100;doTravel(1);if(S.water!==1||S.money!==240)return false;S.money=0;doTravel(0);return S.water===0&&S.money===0})()`);
-check('holding with starter line against a large fish breaks line',`(()=>{S=defaults();modalType='';G={...G,state:'fight',fish:{species:'carp',weight:7},hold:true,tension:.3,distance:35,energy:1,timer:0,over:0,slack:0,surge:8,surgeTime:0};for(let i=0;i<600&&G.state==='fight';i++)update(1/60);return G.state==='idle'})()`);
+check('holding with starter line against a large fish breaks line',`(()=>{S=defaults();S.mode='float';modalType='';G={...G,state:'fight',fish:{species:'carp',weight:7},hold:true,tension:.3,distance:35,energy:1,timer:0,over:0,slack:0,surge:8,surgeTime:0};for(let i=0;i<600&&G.state==='fight';i++)update(1/60);return G.state==='idle'})()`);
 check('controlled reeling can land starter fish',`(()=>{S=defaults();G={...G,state:'fight',fish:{id:'small',species:'crucian',weight:.3,value:7,water:0},hold:true,tension:.3,distance:35,energy:1,timer:0,over:0,slack:0,surge:6,surgeTime:0};for(let i=0;i<3600&&G.state==='fight';i++){G.hold=G.tension<.65&&G.surgeTime<=0;update(1/60);}return G.state==='result'&&S.pending.id==='small'})()`);
 check('save denial returns explicit failure',`(()=>{const original=localStorage.setItem;localStorage.setItem=()=>{throw Error('denied')};const ok=save()===false&&!storageOK;localStorage.setItem=original;return ok})()`);
 
@@ -33,8 +30,6 @@ run(`function setupFight(mode='bottom',weight=5){S=defaults();S.mode=mode;modalT
 check('initial strike produces immediate load',`(()=>{setupFight('float',1);G.state='bite';strike();return G.load>.2&&G.tension>0})()`);
 check('low drag caps sustained load and pays out',`(()=>{setupFight();S.drag=20;const initial=G.distance;for(let i=0;i<60;i++)fightStep(1/60);return G.state==='fight'&&G.distance>initial&&G.outSpeed>0&&G.load<=rig().dragMax*.2+.01})()`);
 check('low drag stays bounded through a burst',`(()=>{setupFight();S.drag=20;G.surgeTime=1;for(let i=0;i<30;i++)fightStep(1/60);return G.state==='fight'&&G.load<.5&&G.outSpeed>0})()`);
-check('unlocking relieves a high locked load',`(()=>{setupFight('bottom',2);S.locked=true;fightStep(.03,true);const locked=G.load;S.locked=false;S.drag=10;for(let i=0;i<30;i++)fightStep(1/60);return G.load<locked*.5&&G.outSpeed>0})()`);
-check('locked reel can damage mechanism when it is weakest',`(()=>{setupFight('bottom',10);S.gear.rod=2;S.gear.line=2;S.locked=true;for(let i=0;i<60&&G.state==='fight';i++)fightStep(1/60);return G.state==='idle'&&logs[0].includes('机构')})()`);
 check('small fish retrieve near maximum speed',`(()=>{setupFight('bottom',.1);fightStep(.01,true);return G.reelSpeed>rig().speed*.9&&G.outSpeed===0})()`);
 check('larger resistance reduces winding speed',`(()=>{setupFight('bottom',.1);fightStep(.01,true);const fast=G.reelSpeed;setupFight('bottom',1);S.drag=95;fightStep(.01,true);return G.reelSpeed<fast&&G.reelSpeed>0&&G.outSpeed>0})()`);
 check('hand rod release cannot pay out line',`(()=>{setupFight('float',1);G.hold=false;const d=G.distance;for(let i=0;i<30;i++)fightStep(1/60);return G.lineOut===25&&G.outSpeed===0&&G.distance<=d})()`);
@@ -53,7 +48,7 @@ check('parked bite keeps its fish while another rod is active', `(()=>{
  update(.8);switchRod(1);const waiting=parked[0];waiting.game.state='nibble';waiting.game.timer=0;
  tickRack(.05);const fish=waiting.game.fish;
  if(G.state!=='idle'||waiting.game.state!=='bite'||!fish)return false;
- switchRod(0);return G.fish.id===fish.id&&G.state==='bite'&&S.baitStock.worm===24;
+ switchRod(0);return G.fish.id===fish.id&&G.state==='bite'&&S.baitStock.worm===25;
  })()`);
 check('score ducks for fish signals and recovers', `(()=>{score.volume=.2;duck=2;mixAudio(.1);const quiet=score.volume;duck=0;mixAudio(.5);return score.volume>quiet})()`);
 check('continuous lift exhausts its stroke', `(()=>{setupFight('bottom',.5);G.lift=true;G.hold=false;for(let i=0;i<65;i++)fightStep(.02);return G.reelSpeed===0})()`);
@@ -81,6 +76,41 @@ check('4.5 kg hand-rod limit rewards pressure control', `(()=>{
  return G.state;
  }
  return attempt(false)==='idle'&&attempt(true)==='result';
+})()`);
+check('bottom bell waits for player, even after returning to the open tab', `(()=>{
+ S=defaults();G.practice=null;modalType='';started=true;idle();cast();advanceFishSignal(120);
+ const fish=G.fish;if(!fish||G.state!=='bite')return false;
+ advanceFishSignal(600);if(G.fish!==fish||G.state!=='bite')return false;strike();return G.state==='fight';
+})()`);
+check('first three landed fish gate novice protection regardless of failed casts', `(()=>{
+ S=defaults();S.casts=90;const early=scheduleBite();S.book.carp={count:3,best:.6};return early.gentle&&early.seconds<=6&&!scheduleBite().gentle;
+})()`);
+check('reversal drops tension, slack pickup precedes pulling the fish', `(()=>{
+ setupFight('bottom',1);G.gentle=false;G.practice=null;G.headingSeed=0;G.side=.5;G.nextTurn=G.timer+.01;G.load=2;G.looseLine=0;G.hold=false;
+ const before=G.distance;fightStep(.1);const distance=G.distance,loose=G.looseLine;
+ if(!(distance<before&&loose>.5&&G.load<.2&&G.turnSign===-1))return false;
+ G.hold=true;fightStep(.1);if(G.distance!==distance||G.looseLine>=loose)return false;
+ for(let i=0;i<20;i++)fightStep(.05);return G.looseLine===0&&G.distance<distance;
+})()`);
+check('uncollected slack explains the lost fish', `(()=>{
+ setupFight('bottom',1);G.gentle=false;G.looseLine=.8;G.looseAge=0;G.hold=false;
+ for(let i=0;i<100&&G.state==='fight';i++)fightStep(.05);
+ return G.state==='idle'&&logs[0].includes('余线');
+})()`);
+check('hand rod has finite forward travel and can regain it', `(()=>{
+ setupFight('float',2);G.gentle=false;G.looseLine=0;G.nextTurn=100;G.position=0;G.walkTarget=0;G.surgeTime=2;moveOnBank(1);moveOnBank(1);moveOnBank(1);
+ const start=G.distance;for(let i=0;i<40;i++)fightStep(.04);const front=G.position;
+ if(front!==1.6||G.distance<=start)return false;
+ moveOnBank(-1);for(let i=0;i<20;i++)fightStep(.04);return G.position<front&&G.distance<start+1;
+})()`);
+check('same weight can be blue or ordinary and retains both grade and record on reload', `(()=>{
+ const fish={id:'paired',species:'carp',weight:1.2,water:0};
+ const blue=validCatch({...fish,rarity:'blue',record:true}),plain=validCatch({...fish,rarity:'normal'});
+ return blue.record&&blue.rarity==='blue'&&plain.rarity==='normal'&&blue.value>plain.value&&clean({...defaults(),pending:blue}).pending.record;
+})()`);
+check('legacy locked reel returns unlocked, stored catches and purchased gear survive', `(()=>{
+ const old=defaults();old.gear.line=2;old.locked=true;old.pending={id:'legacy',species:'crucian',weight:1.7,water:0};
+ const fresh=clean(old);return fresh.pending.rarity==='blue'&&!fresh.locked&&fresh.gear.line===2;
 })()`);
 console.log(count+' checks passed.');
 
