@@ -56,11 +56,11 @@ canvas{display:block;width:100%;height:100%}
 <div class="hud">
   <div class="chip">₽ <b id="hud-money">120</b></div>
   <div class="chip">Lv.<b id="hud-lv">1</b></div>
-  <div class="chip" id="hud-clock">07:30</div><div class="chip" id="place"></div>
+  <div class="chip" id="hud-clock">07:30</div><div class="chip" id="place"></div><div class="chip" id="hud-gear"></div>
 </div>
 <div class="methods" id="methods">
   <button data-m="float" class="active">手竿</button>
-  <button data-m="bottom">底竿</button><button id="toBase">基地 / 鱼护</button>
+  <button data-m="bottom">底竿</button><button id="toBase">基地 / 鱼护</button><button id="toReview" title="进入试玩模式（不保存进度）">试玩</button>
 </div>
 <div class="tip" id="tip"><div id="tip-main">点击水面抛竿</div><div class="sub" id="tip-sub"></div></div>
 <div class="dock" id="dock">
@@ -69,8 +69,12 @@ canvas{display:block;width:100%;height:100%}
     <label id="meters"></label><br><label>钓组负载</label>
     <div class="bar"><div class="zones"><span></span><span></span><span></span></div><i id="tbar"></i></div>
   </div>
+  <div class="tension" id="drag-box" style="display:none">
+    <label>泄力 <span id="drag-val">2.0</span> kgf</label>
+    <input id="drag-slider" type="range" min="0.5" max="4" step="0.1" value="2" style="width:140px">
+  </div>
 </div>
-<div class="modal" id="base"><section class="panel"><h2>湖畔基地</h2><div id="baseBody"></div></section></div><div class="modal" id="modal"><div class="panel"><h2 id="m-title"></h2><div class="w" id="m-weight"></div><div id="m-body"></div><div class="row" id="m-actions"></div></div></div>
+<div class="modal" id="base"><section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">湖畔基地</h2><button id="baseClose" style="background:none;border:none;color:#342b21;font-size:24px;cursor:pointer;line-height:1" title="退出基地">×</button></div><div id="baseBody"></div></section></div><div class="modal" id="modal"><div class="panel"><h2 id="m-title"></h2><div class="w" id="m-weight"></div><div id="m-body"></div><div class="row" id="m-actions"></div></div></div>
 </div>
 <script>
 'use strict';
@@ -89,9 +93,18 @@ const FISH=[
 ];
 const BAITS={worm:['蚯蚓',2],bread:['面包',1],corn:['玉米',3]};
 const KEY='rf3_shore_trip_1';
-let S={shore:0,reel:0,keep:[],ordered:false,pending:null,money:120,xp:0,mode:'float',bait:'worm',lineMax:2.5,time:450,book:{}};
-try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.keep)&&raw.book)Object.assign(S,raw);}catch{}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch{$('tip-sub').textContent='本机存储不可用';}}
+// review 模式：独立临时状态，不读/写正常存档
+const reviewMode=(()=>{try{return new URLSearchParams(location.search).get('review')==='bank1';}catch(e){return false;}})();
+let S={shore:0,reel:0,keep:[],ordered:false,pending:null,money:120,xp:0,mode:'float',bait:'worm',lineMax:2.5,drag:2,time:450,book:{}};
+if(!reviewMode){try{const raw=JSON.parse(localStorage.getItem(KEY));if(raw&&Array.isArray(raw.keep)&&raw.book)Object.assign(S,raw);}catch{}}
+function save(){if(reviewMode)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch{$('tip-sub').textContent='本机存储不可用';}}
+// 装备强度（供 HUD 展示 + 搏鱼计算）
+function gearInfo(){
+  const reelMax=S.reel===2?4:2;           // 泄力轮最大泄力
+  const rodStr=hand()?2.5:3.0;            // 竿承重（手竿 2.5kgf / 底竿 3kgf）
+  return { rod:rodStr, line:S.lineMax, reelMax, drag:clamp(S.drag,0.5,reelMax) };
+}
+function hand(){return S.mode==='float';}
 const shores=['芦苇浅湾','旧码头深岸'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -112,24 +125,73 @@ function paint(t){
  const hand=S.mode==='float',f=G.fight,load=G.state==='fight'?f.tension:0;
  const x=G.target.x*W,dist=G.state==='fight'?f.distance:G.castDist;
  const y=G.state==='fight'?H*(.85-.41*Math.min(1,dist/G.castDist))+(G.target.y-.44)*H*Math.min(1,dist/G.castDist):H*G.target.y;
- const bx=W*.61,by=H,tipX=W*(hand?.48:.59),tipY=H*(hand?.38:.61);
- let bend=load*H*.16;
- if(!hand && G.state==='bite')bend=H*.045+Math.sin(t*14)*4;
- if(!hand && G.state==='nibble')bend=Math.sin(t*17)*3;
- ctx.lineCap='round';
- for(let i=0;i<10;i++){
-  const u=i/10,v=(i+1)/10;
-  const ex=bx+(tipX-bx)*v,ey=by+(tipY-by)*v+bend*v**2;
-  ctx.strokeStyle=i<2?'#ad8152':i===9?'#c68445':'#263332';ctx.lineWidth=(10-8*u)*devicePixelRatio;
-  ctx.beginPath();ctx.moveTo(bx+(tipX-bx)*u,by+(tipY-by)*u+bend*u*u);ctx.lineTo(ex,ey);ctx.stroke();
-  ctx.fillStyle='#acac99';ctx.fillRect(ex-2,ey,5,2);
-  if(!hand&&i%2===1){ctx.beginPath();ctx.ellipse(ex+4,ey,4,3,0,0,7);ctx.lineWidth=1;ctx.stroke();}
+ // 竿：从岸边斜伸向水面（握把在下，竿尖指向上方水面），朝向参考真实钓鱼
+ const bx=W*.46, by=H*.97;                          // 握把（画面下方偏中，位置+角度固定）
+ const tipX=W*(hand?.50:.58), tipY=H*(hand?.34:.50); // 未弯曲的竿尖参考方向
+ // 张力（0~1.5，来自搏鱼）：决定弯曲幅度
+ let Tload=load;
+ if(!hand && G.state==='bite')Tload=0.12+Math.sin(t*14)*0.05;
+ if(!hand && G.state==='nibble')Tload=Math.sin(t*17)*0.04;
+ // 鱼钩位置 X（拉力作用点）
+ const fx0=W*x, fy0=y;
+ // ===== 悬臂梁弯曲模型（按参考公式）=====
+ // 握把位置/角度固定，竿尖受拉力 F（指向鱼钩 X），弯矩 M(s)=(P-r(s))×F，
+ // 每段转角 dθ/ds = M/EI，从握把往竿尖积分，竿尖弯得最狠（弯矩最大）
+ const SEGS=16;
+ const rodLen=Math.hypot(tipX-bx, tipY-by);
+ const segLen=rodLen/SEGS;
+ const baseAngle=Math.atan2(tipY-by, tipX-bx);       // 握把固定角度
+ // 先算"未弯曲"竿尖 P0（用于估算拉力方向）
+ const p0x=bx+rodLen*Math.cos(baseAngle), p0y=by+rodLen*Math.sin(baseAngle);
+ // 拉力方向：从竿尖指向鱼钩 X（单位向量）。D=0 时零拉力
+ const Dx=fx0-p0x, Dy=fy0-p0y;
+ const D=Math.hypot(Dx,Dy)||1;
+ const uFx=Dx/D, uFy=Dy/D;                            // 拉力单位方向
+ // 弯曲刚度 EI：竿根部硬、梢部软（线性递减，让竿尖更易弯）
+ // 弯曲系数：张力越大弯得越狠
+ const k = clamp(Tload, 0, 1.5) * 0.9;                // 弯曲强度（无量纲，映射到转角）
+ // 逐段积分：从握把出发，每段转角 = 弯矩/刚度，弯矩 ≈ 力臂长度 × 拉力 × sin(夹角)
+ // 简化：每段转角与该段到竿尖的距离成正比（离竿尖越近力臂越长，弯得越狠），方向朝拉力反侧
+ const pts=[{x:bx,y:by}];
+ let curAngle=baseAngle;
+ for(let j=0;j<SEGS;j++){
+  const u=(j+.5)/SEGS;                                // 当前段中点在竿长的位置（0~1，握把0 竿尖1）
+  // 力臂：当前点到竿尖的距离（握把处最长、竿尖处趋近0），弯矩 ∝ 力臂
+  const lever = 1 - u;                                 // 1(握把) ~ 0(竿尖)
+  // 用叉积决定弯曲方向：拉力方向 × 当前切线方向（>0 拉力在切线逆时针侧，竿往反侧弯）
+  const tx=Math.cos(curAngle), ty=Math.sin(curAngle);
+  const cross = tx*uFy - ty*uFx;                      // 叉积 z 分量
+  const side = cross >= 0 ? 1 : -1;                   // 竿往拉力反侧弯
+  // 每段转角增量：∝ 弯矩(力臂) × 张力(k)，握把处曲率大、竿尖处小（但累积偏转竿尖最大）
+  const dTheta = side * k * lever * lever / SEGS;
+  curAngle += dTheta;
+  const q=pts[j];
+  pts.push({x:q.x+segLen*Math.cos(curAngle), y:q.y+segLen*Math.sin(curAngle)});
  }
- if(!hand){ctx.fillStyle='#a29d88';ctx.fillRect(bx-W*.012,H*.92,16,11);ctx.strokeStyle='#313d3b';ctx.beginPath();ctx.arc(bx-W*.012+8,H*.92,13,0,5);ctx.stroke();}
+ const bentTip=pts[SEGS];
+ ctx.lineCap='round';
+ for(let j=0;j<SEGS;j++){
+  const q=pts[j],v=pts[j+1];
+  const u=j/SEGS;
+  ctx.strokeStyle=j<3?'#ad8152':(j===SEGS-1?'#c68445':'#263332');
+  ctx.lineWidth=(9-7*u)*devicePixelRatio;
+  ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(v.x,v.y);ctx.stroke();
+  // 导环（竿节分界）
+  ctx.fillStyle='#acac99';ctx.fillRect(v.x-2,v.y,4,2);
+ }
+ // 底竿轮子：画在竿身往前约一节处（黄蓝交接，即竿身 1/4 处，不是根部）
+ if(!hand){
+  const q=pts[Math.round(SEGS*0.22)];             // 约 1/4 处
+  ctx.fillStyle='#152829';ctx.fillRect(q.x-6,q.y-4,12,26);
+  ctx.save();ctx.translate(q.x,q.y+9);ctx.rotate(curAngle*0.3);
+  ctx.strokeStyle='#dce1d7';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,11,13,0,0,7);ctx.stroke();ctx.restore();
+ }
  if(!['wait','bite','nibble','fight','cast'].includes(G.state))return;
  const travel=G.state==='cast'?Math.min(1,G.age/.65):1;
- const fx=tipX+(x-tipX)*travel,fy=tipY+bend+(y-tipY-bend)*travel-Math.sin(Math.PI*travel)*H*.15;
- ctx.strokeStyle='#e6edccaa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(tipX,tipY+bend);ctx.quadraticCurveTo((tipX+fx)/2,(tipY+fy)/2+9,fx,fy);ctx.stroke();
+ const fx=bentTip.x+(x-bentTip.x)*travel,fy=bentTip.y+(y-bentTip.y)*travel-Math.sin(Math.PI*travel)*H*.15;
+ // 鱼线：从弯曲后的竿尖出发；等口时微松弛，搏鱼/回线时绷直
+ const sag = (hand && G.state!=='fight') ? 6 : (G.state==='fight' ? 0 : 4);
+ ctx.strokeStyle='#e6edccaa';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bentTip.x,bentTip.y);ctx.quadraticCurveTo((bentTip.x+fx)/2,(bentTip.y+fy)/2+sag,fx,fy);ctx.stroke();
  const dip=G.state==='bite'?Math.min(1,G.age/.24):0;
  if(hand&&G.state!=='fight'&&dip<1){
   const top=fy-16*devicePixelRatio*(1-dip)+(G.state==='nibble'?Math.sin(t*14)*3:0);
@@ -166,6 +228,7 @@ function bite(){
  if(S.mode==='bottom'){bell();message('竿尖压住了','拿竿后开始遛鱼');$('btn-act').textContent='拿竿';}
 }
 function bell(){for(const [delay,freq] of [[0,1480],[90,2120],[176,1630]])setTimeout(()=>sound(freq,.22,'sine',.043),delay);}
+function softBell(){sound(1480,.12,'sine',.03);setTimeout(()=>sound(1630,.10,'sine',.025),70);}  // 试口轻铃：短促一两声
 function strike(){
  const hand=S.mode==='float';
  G.state='fight';G.hold=false;G.fight={fish:G.bite.fish,distance:G.castDist,tension:0,stamina:1,overT:0,time:0};
@@ -174,15 +237,31 @@ function strike(){
 }
 function fightStep(dt){
  const F=G.fight,hand=S.mode==='float';F.time+=dt;
- const run=Math.sin(F.time*1.35)>.72;
- const force=F.fish.weight*F.fish.force*2.9*(.16+.84*F.stamina)*(run?1.45:1);
- const drag=S.reel===2?4:2;
- const load=hand?force*(G.hold?1:.55):Math.min(force,drag);
- F.tension+=(load/(hand?3:drag*1.16)-F.tension)*(1-Math.exp(-dt*12));
+ // 鱼的行为：周期性冲刺（每次冲刺后鱼力随体力衰减，而非二值硬切）
+ F.runT=(F.runT||0)+dt;
+ // 冲刺节奏：约每 5~7 秒冲一次，每次冲 1.5~2 秒（用正弦近似，但冲刺后接"顶住"而非立刻弱）
+ const run=Math.sin(F.time*0.9)>.55;
+ const drag=hand?0:clamp(S.drag,0.5,S.reel===2?4:2);   // 底竿泄力（可调），手竿无泄力
+ // 鱼力：重量×力道×体力×冲刺（冲刺时爆发，非冲刺时"顶住"维持较高基础力）
+ const baseForce=F.fish.weight*F.fish.force*2.9;
+ const force=baseForce*(.16+.84*F.stamina)*(run?1.5:0.9);
+ // 出线：鱼力超过泄力阈值时出线（猛烈出线→随疲劳变慢）
  const slip=hand?0:Math.max(0,force-drag)*.7;
- const resistance=hand?force/2:force/drag;
- const gain=G.hold?(hand?2.3:4)/(1+3*resistance**2):0;
- F.distance+=dt*(slip-gain);F.stamina=Math.max(.04,F.stamina-dt*(.026+.016*Math.min(1,F.tension)));
+ // 回线：收线力，但被鱼力对抗（鱼力大时收不回，鱼疲劳后才净回线）
+ const resistance=hand?force/3:force/drag;
+ const gain=G.hold?(hand?2.6:4.5)/(1+2.5*resistance**2):0;
+ // 净距离：出线 - 回线；鱼力>收线力时净出线（顶住），疲劳后净回线
+ F.distance+=dt*(slip-gain);
+ // 体力消耗：高张力下消耗快，鱼逐渐疲劳（这是"顶住→收得回"转折的驱动）
+ F.stamina=Math.max(.04,F.stamina-dt*(.02+.02*Math.min(1,F.tension)));
+ // 张力（负载）：竿/线实际承受的拉力 = min(鱼力, 泄力) 除以设备最弱环
+ // 关键：泄力打滑时，线杯释放拉力，竿线承受的负载被"封顶"在泄力值附近
+ // 所以：鱼力 > 泄力 → 负载 ≈ 泄力/最弱环（不会无限涨到断线）；鱼力 < 泄力 → 负载 = 鱼力/最弱环
+ const weakest = hand ? Math.min(gearInfo().rod, gearInfo().line) : Math.min(gearInfo().rod, gearInfo().line, gearInfo().reelMax*1.16);
+ const effectivePull = hand ? force : Math.min(force, drag);   // 底竿：泄力封顶实际拉力；手竿：全额受力
+ const targetTension = effectivePull / Math.max(0.5, weakest);
+ F.tension += (clamp(targetTension,0,1.5)-F.tension)*(1-Math.exp(-dt*10));
+ // 出线音效
  if(slip>.1&&Math.floor(F.time*7)!==F.click){F.click=Math.floor(F.time*7);sound(130+slip*18,.045,'triangle',.024);}
  F.overT=F.tension>=1?F.overT+dt:0;
  if(F.overT>.48){reset('受力过久，线断了。');return;}
@@ -227,6 +306,23 @@ function prize(g){const n=g==='blue'?[523,659,784,1047,1319]:[523,659,784,1047];
 function syncHUD(){
  $('hud-money').textContent=S.money;$('hud-lv').textContent=1+Math.floor(Math.sqrt(S.xp/100));$('place').textContent=shores[S.shore];
  for(const b of document.querySelectorAll('[data-m]'))b.classList.toggle('active',S.mode===b.dataset.m);
+ // 装备数据展示
+ const g=gearInfo();
+ const gearEl=$('hud-gear');
+ if(gearEl){
+  if(hand()){ gearEl.textContent='手竿 承重'+g.rod+'kgf · 线'+g.line+'kgf'; }
+  else{ gearEl.textContent='底竿 承重'+g.rod+'kgf · 泄力'+g.drag.toFixed(1)+'/'+g.reelMax+'kgf'; }
+ }
+ // 泄力控件：底竿显示，手竿隐藏
+ const dragBox=$('drag-box');
+ if(dragBox){
+  dragBox.style.display = hand() ? 'none' : '';
+  if(!hand()){
+   $('drag-slider').max = g.reelMax;
+   $('drag-slider').value = g.drag;
+   $('drag-val').textContent = g.drag.toFixed(1);
+  }
+ }
 }
 function openBase(){
  if(G.state!=='idle'){message('请先收回或结束这一竿。');return;}
@@ -247,15 +343,23 @@ function baseUI(){
  if(S.reel<2)button(S.reel?'换 4 kgf 轮 ₽150':'配底竿与 2 kgf 轮 ₽125',S.money>=cost,()=>{S.money-=cost;S.reel++;S.mode='bottom';});
  line('h3','出钓岸位');
  shores.forEach((name,i)=>button(name,true,()=>{S.shore=i;G.target={x:i?.60:.32,y:i?.51:.68};$('base').classList.remove('on');reset('点击水面下竿');}));
+ // 退出基地（×）
+ button('× 退出',true,()=>{ $('base').classList.remove('on'); reset('已回到岸边，点击水面下竿'); });
 }
+$('baseClose').onclick=()=>{ $('base').classList.remove('on'); reset('已回到岸边，点击水面下竿'); };
 $('toBase').onclick=openBase;
+$('toReview').onclick=()=>{ const u=new URL(location.href); u.searchParams.set('review','bank1'); u.searchParams.set('seed','42'); location.href=u.toString(); };
 function advance(dt){
  G.age=(G.age||0)+dt;
  if(G.state==='cast'&&G.age>=.65){G.state='wait';G.age=0;message(S.mode==='float'?'看漂，没入水中再提竿。':'底竿已架好，等铃响。');}
- else if(G.state==='wait'&&G.age>=G.waitFor){G.state='nibble';G.age=0;$('btn-act').textContent=S.mode==='float'?'提竿':'收回';}
+ else if(G.state==='wait'&&G.age>=G.waitFor){
+  G.state='nibble';G.age=0;$('btn-act').textContent=S.mode==='float'?'提竿':'收回';
+  if(S.mode==='bottom'){softBell();}   // 底钓试口：竿梢轻抖 + 铃轻碰一下
+ }
  else if(G.state==='nibble'&&G.age>=1.25)bite();
  else if(G.state==='bite'&&S.mode==='float'&&G.age>2.5)reset('漂又立起来了，这口错过了。');
- else if(G.state==='bite'&&S.mode==='bottom'&&G.age>=5){bell();G.age=0;}
+ // 底钓吃牢：竿梢持续颤动，铃跟随颤动（频率与竿梢抖动同步，不再是固定间隔播串）
+ else if(G.state==='bite'&&S.mode==='bottom'&&Math.sin(G.age*14)>0.7&&Math.sin((G.age-dt)*14)<=0.7){bell();}
  else if(G.state==='fight')fightStep(dt);
 }
 let last=performance.now();
@@ -266,7 +370,7 @@ function loop(now){
   $('hud-clock').textContent=[Math.floor(S.time/60),Math.floor(S.time)%60].map(v=>String(v).padStart(2,'0')).join(':');
   advance(dt);paint(now/1000);
  }
- requestAnimationFrame(loop);
+ loop._raf=requestAnimationFrame(loop);
 }
 function canvasClick(e){
  if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();}
@@ -285,12 +389,107 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
  if(b.dataset.m==='bottom'&&!S.reel){openBase();return;}
  S.mode=b.dataset.m;syncHUD();save();message('点击水面抛竿');
 });
+// 泄力滑块
+$('drag-slider').addEventListener('input',e=>{
+ S.drag=+e.target.value;
+ $('drag-val').textContent=S.drag.toFixed(1);
+ syncHUD();
+});
 window.addEventListener('blur',()=>{G.hold=false;});
 window.addEventListener('pointercancel',()=>{G.hold=false;});
 // ===== 启动 =====
 resize();syncHUD();
 if(S.pending){const c=S.pending,f=FISH.find(f=>f.id===c.id);G.state='result';showResult({...f,weight:c.weight,rarity:grade(f,c.weight)},c.val,c.rec);}
 requestAnimationFrame(loop);
+
+/* ============================================================
+   交叉试玩接口（review 模式，最小版）
+   URL: ?review=bank1&seed=42
+   - 独立临时试玩状态（内存，不读/写 localStorage 存档，刷新重来）
+   - 固定岸位 bank1（芦苇浅湾），游戏照常单竿游玩
+   - window.fishingReview.snapshot() 只读，返回 {scenario, seed, elapsed, events}
+   - 本游戏为单竿，无三竿时间轴，events 暂为空数组
+   ============================================================ */
+(function(){
+  if(!reviewMode) return;
+  const seed = parseInt(new URLSearchParams(location.search).get('seed') || '42', 10) || 42;
+  const t0 = performance.now();
+
+  // 固定岸位 bank1 = 芦苇浅湾
+  S.shore = 0;
+
+  // 只读快照
+  Object.defineProperty(window, 'fishingReview', {
+    value: Object.freeze({
+      snapshot: function(){
+        return {
+          scenario: 'bank1',
+          seed: seed,
+          elapsed: +((performance.now() - t0) / 1000).toFixed(3),
+          events: []
+        };
+      }
+    }),
+    writable: false
+  });
+
+  // 界面内查看快照：不用开控制台
+  const snapBtn=document.createElement('button');
+  snapBtn.textContent='快照';
+  snapBtn.title='查看试玩快照 JSON';
+  snapBtn.style.cssText='background:#0d1a1ee6;border:1px solid #ffffff22;color:#edf0e8;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px';
+  snapBtn.onclick=()=>{
+    const s=window.fishingReview.snapshot();
+    const json=JSON.stringify(s,null,2);
+    const safeJson=json.replace(/</g,'&lt;');
+    $('m-title').textContent='试玩快照';
+    $('m-weight').textContent='';
+    $('m-body').innerHTML='<pre style="white-space:pre-wrap;word-break:break-all;font-size:12px;background:#0a1418;padding:12px;border-radius:8px;text-align:left;margin:0">'+safeJson+'</pre>';
+    $('m-actions').innerHTML='<button class="primary" id="m-copy">复制 JSON</button><button id="m-close">关闭</button>';
+    $('modal').classList.add('on');
+    $('m-copy').onclick=()=>{ if(navigator.clipboard){navigator.clipboard.writeText(json).then(()=>{$('m-copy').textContent='已复制';});} };
+    $('m-close').onclick=()=>{ $('modal').classList.remove('on'); };
+  };
+  $('methods').appendChild(snapBtn);
+
+  // 测试鱼接口：直接挂测试用的大鱼（手竿 1/2/4kg、底竿 1/2/4kg）
+  const testSel=document.createElement('select');
+  testSel.title='挂测试鱼';
+  testSel.style.cssText='background:#0d1a1ee6;border:1px solid #ffffff22;color:#edf0e8;border-radius:8px;padding:5px 8px;font-size:13px';
+  testSel.innerHTML=
+    '<option value="">测试鱼…</option>'+
+    '<optgroup label="手竿">'+
+      '<option value="float:1">手竿 1kg</option>'+
+      '<option value="float:2">手竿 2kg</option>'+
+      '<option value="float:4">手竿 4kg</option>'+
+    '</optgroup>'+
+    '<optgroup label="底竿">'+
+      '<option value="bottom:1">底竿 1kg</option>'+
+      '<option value="bottom:2">底竿 2kg</option>'+
+      '<option value="bottom:4">底竿 4kg</option>'+
+    '</optgroup>';
+  testSel.onchange=()=>{
+    const v=testSel.value;
+    if(!v)return;
+    const [mode,w]=v.split(':');
+    const weight=+w;
+    // 固定用欧鳊（参考静水），1/2/4kg 用欧鳊，超过 max 用鲤鱼
+    const sp = weight<=3.5 ? FISH.find(f=>f.id==='bream') : FISH.find(f=>f.id==='carp');
+    const fish={...sp, weight, rarity:grade(sp,weight)};
+    // 切钓法并直接进入搏鱼
+    S.mode = mode;
+    G.castDist = mode==='float'?5:14;
+    G.bite = {fish};
+    G.state='bite';
+    strike();
+    testSel.value='';
+    syncHUD();   // 同步装备栏、钓法选中、泄力控件（修复挂测试鱼后装备显示不同步）
+    message('测试鱼 '+(mode==='float'?'手竿':'底竿')+' '+weight+'kg','按住收线，观察张力');
+  };
+  $('methods').appendChild(testSel);
+
+  try{ message('试玩模式 · bank1 · seed=' + seed, '单竿正常游玩 · 右上「测试鱼」挂鱼 · 「快照」查看'); }catch(e){}
+})();
 </script>
 </body>
 </html>
