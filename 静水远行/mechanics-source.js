@@ -49,9 +49,9 @@ function rollFish(){
 function hookCapacity(){return [.65,2.4,8][S.hook||0];}
 function rig(){
  const reel=GEAR.reel[S.gear.reel][2];
- return {rod:7*GEAR.rod[S.gear.rod][2],line:GEAR.line[S.gear.line][2],mechanism:3.5*reel,dragMax:[2,4,7][S.gear.reel],speed:(S.mode==='bottom'?6.5:5)*reel,torque:3.6*reel,length:5};
+ return {rod:7*GEAR.rod[S.gear.rod][2],line:GEAR.line[S.gear.line][2],mechanism:3.5*reel,dragMax:[2,4,7][S.gear.reel],speed:(S.mode==='bottom'?6.5:5)*reel,torque:3.6*reel,length:rodDimensions[S.mode].length};
 }
-function syncRig(){const r=rig();$('dragPanel').hidden=S.mode==='float';$('power').value=S.power;$('power').disabled=G.state!=='idle';$('powerLabel').textContent=S.power+'% · '+castDistance()+' m';$('drag').value=S.drag;$('dragLabel').textContent=(r.dragMax*S.drag/100).toFixed(2)+' kgf';}
+function syncRig(){const r=rig();$('lock').textContent=S.locked?'解锁泄力':'锁轮';$('drag').disabled=!!S.locked;$('dragPanel').hidden=S.mode==='float';$('power').value=S.power;$('power').disabled=G.state!=='idle';$('powerLabel').textContent=S.power+'% · '+castDistance()+' m';$('drag').value=S.drag;$('dragLabel').textContent=(r.dragMax*S.drag/100).toFixed(2)+' kgf';}
 // Water coordinates are lateral position (metres) and distance from the bank.
 function lineContact(){
  const obstacle=bankObstacle();
@@ -66,13 +66,46 @@ function bankObstacle(){
  if(S.spot===1)return {x:-.95,z:4.4,radius:.42};
  return null;
 }
+// Radial fish motion is overdamped: swim force drives it outward, line tension pulls it in.
+function reelFightStep(dt,instant,r,force,run){
+ const limit=S.locked?Infinity:r.dragMax*S.drag/100;
+ const demand=force*(G.lift?1.07:.89);
+ const mobility=.45+.4*G.runPressure+8/(1+force**3);
+ // EA in kgf for compatibility with the equipment HUD (400 kgf ~ 3923 N).
+ const ea=400;
+ let previous=G.lineOut||G.distance;
+ if(instant)previous=G.distance/(1+Math.min(demand,limit)/ea);
+ const oldLift=G.raisedLine||0;
+ G.liftTime=G.lift?(G.liftTime||0)+dt:0;
+ const stroke=G.lift?Math.min(dt,Math.max(0,.65-G.liftTime+dt)):0;
+ G.raisedLine=G.lift?oldLift+stroke*3/(1+force/r.rod)*(run?.15:1):0;
+ const resistance=force/r.torque;
+ G.reelSpeed=G.hold?r.speed/(1+resistance**2*3.5):0;
+ const trial=Math.max(.2,previous-G.reelSpeed*dt);
+ // Short inward swim after a head turn; the fish keeps swimming even with slack.
+ const inward=Math.min(dt,G.inwardTime||0);
+ G.inwardTime=Math.max(0,(G.inwardTime||0)-dt);
+ const free=Math.max(.15,G.distance+(dt-inward)*mobility*demand-inward*1.9);
+ // Solve T = EA * max(0,(free + lift - mobility*dt*T)/trial - 1).
+ const path=free+G.raisedLine;
+ const tension=Math.min(limit,Math.max(0,(path-trial)/(trial/ea+dt*mobility)));
+ G.distance=Math.max(.15,free-dt*mobility*tension);
+ const actual=G.distance+G.raisedLine;
+ G.lineOut=Math.max(trial,actual/(1+limit/ea));
+ G.outSpeed=(G.lineOut-trial)/dt;
+ G.reelSpeed=(previous-trial)/dt;
+ G.looseLine=Math.max(0,G.lineOut-actual);
+ G.load=ea*Math.max(0,actual/G.lineOut-1);
+ G.looseAge=G.looseLine>.02?(G.looseAge||0)+dt:0;
+}
 function fightStep(dt,instant=false){
  const r=rig(),hand=S.mode==='float',f=FISH.find(f=>f.id===G.fish.species);
+ if(G.onRack){G.hold=false;G.lift=false;G.steer=0;}
  G.timer+=dt;
  G.surge-=dt;
  if(G.surge<=0){
   G.surgeTime=.40+.85*G.energy;
-  G.surge=4.5+Math.random()*5+4*(1-G.energy);
+  G.surge=4.5+fightRandom()*5+4*(1-G.energy);
   if(G.distance<14)waterSound(G.distance<6?'splash':'swish');
  }
  G.surgeTime=Math.max(0,G.surgeTime-dt);
@@ -84,8 +117,11 @@ function fightStep(dt,instant=false){
  G.side=(G.side||0)+(desired-(G.side||0))*(1-Math.exp(-dt*(run?2.4:1.4)));
  const lift=hand?G.hold:G.lift;
  const direction=1-.22*Math.abs(heading)-.2*Math.max(0,-steering*heading);
- const force=G.fish.weight*(hand?3:2)*(f.force/.8)*(.12+.88*G.energy)*direction*(run?1+.28*G.energy:1);
- const threshold=r.dragMax*S.drag/100, open=!hand;
+ // A loaded bottom rig keeps paying out as the fish settles after a run.
+ const impulse=run?1:0;
+ G.runPressure=hand?impulse:impulse+((G.runPressure||0)-impulse)*Math.exp(-dt*(run?8:1.4));
+ const force=G.fish.weight*(hand?3:2)*(f.force/.8)*(.12+.88*G.energy)*direction*(1+.28*G.energy*G.runPressure);
+ 
  // Shore position is bounded. Moving forward gives the fixed-line rig extra reach.
  const oldPosition=G.position||0;
  const desiredPosition=hand?(G.walkTarget||0):0;
@@ -96,42 +132,34 @@ function fightStep(dt,instant=false){
  if(G.nextTurn!==undefined && G.timer>=G.nextTurn && !run && !(G.looseLine>0)){
   G.turnSign=-(G.turnSign||1);
   const inward=Math.min(.95,Math.max(0,G.distance-1.9));
-  G.distance-=inward;G.looseLine=inward;G.looseAge=0;
-  G.nextTurn=G.timer+4+Math.random()*4;
+  if(hand){G.distance-=inward;G.looseLine=inward;G.looseAge=0;}
+  else G.inwardTime=Math.min(.5,inward/1.9);
+  G.nextTurn=G.timer+4+fightRandom()*4;
  }
- if(!hand && !lift && G.raisedLine>0){
-  G.looseLine=(G.looseLine||0)+G.raisedLine;
-  G.raisedLine=0;
-  G.liftTime=0;
-  G.looseAge=0;
- }
- if(G.looseLine>.001){
-  const residual=hand?0:Math.min(force*.42,threshold*.62);
-  G.load=residual+((G.load||0)-residual)*Math.exp(-dt*(hand?22:4));G.tension=G.load/Math.min(r.rod,r.line,hand?Infinity:r.mechanism);
-  G.over=0;G.outSpeed=0;G.reelSpeed=G.hold?(hand?1.5:2.7):0;
-  G.looseLine=Math.max(0,G.looseLine-G.reelSpeed*dt+Math.min(0,step));
-  G.looseAge=(G.looseAge||0)+dt;
-  G.lineOut=hand?G.castLength:G.distance+G.looseLine;
-  if(G.looseLine>.001&&G.looseAge>4&&!G.gentle)return idle('余线持续未收，鱼吐钩了。');
-  return;
- }
- const demand=force*(hand?1-.33*G.position/1.6:1)*(hand?(lift?1.08:.38):lift?1.07:.96);
- const flex=hand&&G.fish.weight>2?(.54+.46*Math.min(1,G.liftTime||0)):1;
- const target=open?Math.min(demand,threshold):demand*flex;
- G.load=instant?target:(G.load||0)+(target-(G.load||0))*(1-Math.exp(-dt*(hand&&G.fish.weight>2?2.7:22)));
  G.fishForce=force;
- G.outSpeed=open?Math.min(9,Math.max(0,demand-threshold)*(run?.70:.30)):0;
- const resistance=force/(hand?r.rod*.92:r.torque);
  const limitFight=hand?0:clamp((G.fish.weight/r.dragMax-.55)/.45,0,1);
- const tired=clamp((.30-G.energy)/.20,0,1);
- const efficiency=(1-limitFight*(1-tired)*.99)/(1+resistance**2*3.5);
- const stroke=lift?Math.min(dt,Math.max(0,.65-(G.liftTime||0))):0;
- G.liftTime=lift?(G.liftTime||0)+dt:0;
- const rodGain=hand?0:stroke*1.8/(1+force/r.rod)*(run?.15:1);
- G.raisedLine=(G.raisedLine||0)+rodGain;
- G.reelSpeed=G.hold?(hand?2.65:r.speed)*efficiency:0;
- G.distance=Math.max(0,G.distance+(G.outSpeed-G.reelSpeed)*dt-rodGain+(hand&&G.hold?Math.min(0,step)*efficiency:0));
- G.lineOut=hand?G.castLength:G.distance+G.raisedLine;
+ if(!hand){
+  reelFightStep(dt,instant,r,force,run);
+  G.flexLoad=instant?G.load:G.load+((G.flexLoad??G.load)-G.load)*Math.exp(-dt*8);
+ }else{
+  if(G.looseLine>.001){
+   G.load=(G.load||0)*Math.exp(-dt*22);G.tension=G.load/Math.min(r.rod,r.line);
+   G.over=0;G.outSpeed=0;G.reelSpeed=G.hold?1.5:0;
+   G.looseLine=Math.max(0,G.looseLine-G.reelSpeed*dt+Math.min(0,step));
+   G.looseAge=(G.looseAge||0)+dt;G.lineOut=G.castLength;
+   if(G.looseLine>.001&&G.looseAge>4&&!G.gentle)return idle('余线持续未收，鱼吐钩了。');
+   return;
+  }
+  const demand=force*(1-.33*G.position/1.6)*(lift?1.08:.38);
+  const flex=G.fish.weight>2?.54+.46*Math.min(1,G.liftTime||0):1;
+  const target=demand*flex;
+  G.load=instant?target:(G.load||0)+(target-(G.load||0))*(1-Math.exp(-dt*(G.fish.weight>2?2.7:22)));
+  G.outSpeed=0;G.liftTime=lift?(G.liftTime||0)+dt:0;
+  const efficiency=1/(1+(force/(r.rod*.92))**2*3.5);
+  G.reelSpeed=G.hold?2.65*efficiency:0;
+  G.distance=Math.max(0,G.distance-G.reelSpeed*dt+(G.hold?Math.min(0,step)*efficiency:0));
+  G.lineOut=G.castLength;
+ }
  G.energy=Math.max(.06,G.energy-dt*(S.mode==='bottom'?4-2.8*limitFight:1)*(.009+.018*Math.min(1,G.load/Math.max(.2,force)))*(lift?1.2:1));
  G.fishDepth=Math.max(.1,Math.min(spotContext(G.distance).depth*.50,G.distance*.081)*(run?.48:1));
  G.wakeClock=(G.wakeClock||0)+dt;
@@ -147,7 +175,7 @@ function fightStep(dt,instant=false){
  G.tension=G.load/Math.min(r.rod,r.line,hand?Infinity:r.mechanism);
  const lineFail=G.load>r.line,rodFail=G.load>r.rod,mechFail=!hand&&G.load>r.mechanism;
  G.over=lineFail||rodFail||mechFail?(G.over||0)+dt:0;
- G.slack=G.load<.025?(G.slack||0)+dt:0;
+ G.slack=(hand?G.load<.025:G.looseLine>.2&&!run)?(G.slack||0)+dt:0;
  if(G.over>(hand?.52:.23)){
   const weakest=Math.min(r.line,r.rod,hand?Infinity:r.mechanism);
   return idle(weakest===r.line?'鱼线超载断裂。':weakest===r.rod?'竿体承载超限，钓竿受损。':'锁轮后机构超载，卷线器受损。');
@@ -155,7 +183,7 @@ function fightStep(dt,instant=false){
  if(!G.gentle&&G.slack>6)return idle('鱼线持续失去张力，鱼脱钩了。');
  if(!hand&&G.distance>120)return idle('线杯被拉空，鱼逃走了。');
  if(hand&&G.distance>(G.castLength||6)+G.position+.05)G.distance=G.castLength+G.position;
- if(G.distance<=(hand?1.1:1.8))land();
+ if(!G.onRack&&G.distance<=(hand?1.1:1.8))land();
 
 }
 function rigHUD(){const c=spotContext(G.state==='idle'?castDistance():G.distance),fighting=G.state==='fight';
@@ -173,6 +201,7 @@ function rigHUD(){const c=spotContext(G.state==='idle'?castDistance():G.distance
  $('telemetry').style.whiteSpace='pre-line';
 }
 function prizeSound(g,record=false){const notes=g==='blue'?[523,659,784,1047,1319,1568]:g==='star'?[523,659,784,1047]:record?[523,698,880]:[580,740];notes.forEach((n,i)=>setTimeout(()=>sound(n,.32),i*150));}
+$('lock').onclick=()=>{if(S.mode==='float')return;S.locked=!S.locked;syncRig();renderHUD();};
 $('drag').oninput=e=>{S.drag=+e.target.value;syncRig();};$('power').oninput=e=>{S.power=+e.target.value;sync();};
 $('lift').addEventListener('pointerdown',e=>{e.preventDefault();$('lift').setPointerCapture(e.pointerId);if(['fight','retrieve'].includes(G.state))G.lift=true;});
 canvas.addEventListener('wheel',e=>{if(S.mode==='float'||modalType)return;e.preventDefault();S.drag=clamp(S.drag+(e.deltaY<0?3:-3),5,100);syncRig();},{passive:false});

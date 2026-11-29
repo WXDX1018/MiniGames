@@ -9,6 +9,34 @@ const sandbox={document:doc,window:{addEventListener:noop},localStorage:{getItem
 vm.createContext(sandbox);vm.runInContext(script,sandbox);
 const run=s=>vm.runInContext(s,sandbox);let count=0;
 function check(name,code){try{assert.equal(run(code),true);console.log('PASS',name);count++;}catch(e){console.error('FAIL',name);throw e;}}
+check('loaded rod and its water entry mirror through a complete sweep at two viewport sizes', `(()=>{
+ const g={state:'fight',distance:14,load:1.5},oldW=W,oldH=H;
+ let previous=null,reference=[];
+ try{
+  for(const width of [1200,640]){
+   W=width;H=width===1200?800:920;previous=null;
+   for(let i=0;i<=100;i++){
+    const travel=(i-50)*.0032;
+    const a=rodCurve(W*.26,H*.88,W*.26,H*.28,W*(.26+travel),H*.53,g,'bottom');
+    const b=rodCurve(W*.74,H*.88,W*.74,H*.28,W*(.74-travel),H*.53,g,'bottom');
+    if(!a.every((p,j)=>Math.abs(p.x+b[j].x-W)<1e-7&&Math.abs(p.y-b[j].y)<1e-7))return false;
+    const tip=a[18],x=tip.x/W,y=tip.y/H;
+    if(previous&&Math.hypot(x-previous.x,y-previous.y)>.02)return false;
+    if(width===1200)reference[i]={x,y};else if(Math.hypot(x-reference[i].x,y-reference[i].y)>1e-8)return false;
+    previous={x,y};
+   }
+  }
+  return reference[100].x-reference[0].x>.03;
+ }finally{W=oldW;H=oldH;}
+})()`);
+check('rod equilibrium converges and preserves section lengths under cross loads', `(()=>{
+ for(const load of [0,5,15,35,65])for(const side of [-8,-2,0,2,8]){
+  const r=solveRod(3,81,12,side,load);
+  if(r.residual>.00008)return false;
+  for(let i=1;i<=18;i++)if(Math.abs(Math.hypot(r.x[i]-r.x[i-1],r.y[i]-r.y[i-1])-3/18)>1e-10)return false;
+ }
+ return true;
+})()`);
 check('12 unique species; all references legal',`FISH.length===12&&new Set(FISH.map(f=>f.id)).size===12&&FISH.every(f=>f.waters.every(w=>WATERS[w])&&f.baits.every(b=>BAITS[b])&&f.modes.every(m=>MODES[m]))`);
 check('save roundtrip and independent key',`S.money=432;save();S=clean(JSON.parse(localStorage.getItem(KEY)));S.money===432&&KEY==='mg_stillwater_v1'`);
 check('malformed version rejected',`(()=>{try{clean({v:99});return false}catch{return true}})()`);
@@ -26,7 +54,7 @@ check('holding with starter line against a large fish breaks line',`(()=>{S=defa
 check('controlled reeling can land starter fish',`(()=>{S=defaults();G={...G,state:'fight',fish:{id:'small',species:'crucian',weight:.3,value:7,water:0},hold:true,tension:.3,distance:35,energy:1,timer:0,over:0,slack:0,surge:6,surgeTime:0};for(let i=0;i<3600&&G.state==='fight';i++){G.hold=G.tension<.65&&G.surgeTime<=0;update(1/60);}return G.state==='result'&&S.pending.id==='small'})()`);
 check('save denial returns explicit failure',`(()=>{const original=localStorage.setItem;localStorage.setItem=()=>{throw Error('denied')};const ok=save()===false&&!storageOK;localStorage.setItem=original;return ok})()`);
 
-run(`function setupFight(mode='bottom',weight=5){S=defaults();S.mode=mode;modalType='';started=true;G={...G,state:'fight',raisedLine:0,looseLine:0,liftTime:0,nextTurn:undefined,fish:{id:'test',species:'carp',weight,value:100,water:0},distance:25,castLength:25,lineOut:25,energy:1,timer:1,tension:0,load:0,over:0,slack:0,surge:10,surgeTime:0,hold:true,lift:false};}`);
+run(`function setupFight(mode='bottom',weight=5){S=defaults();S.mode=mode;modalType='';started=true;G={...G,state:'fight',onRack:false,inwardTime:0,flexLoad:0,raisedLine:0,looseLine:0,liftTime:0,nextTurn:undefined,fish:{id:'test',species:'carp',weight,value:100,water:0},distance:25,castLength:25,lineOut:25,energy:1,timer:1,tension:0,load:0,over:0,slack:0,surge:10,surgeTime:0,hold:true,lift:false};}`);
 check('initial strike produces immediate load',`(()=>{setupFight('float',1);G.state='bite';strike();return G.load>.2&&G.tension>0})()`);
 check('low drag caps sustained load and pays out',`(()=>{setupFight();S.drag=20;const initial=G.distance;for(let i=0;i<60;i++)fightStep(1/60);return G.state==='fight'&&G.distance>initial&&G.outSpeed>0&&G.load<=rig().dragMax*.2+.01})()`);
 check('low drag stays bounded through a burst',`(()=>{setupFight();S.drag=20;G.surgeTime=1;for(let i=0;i<30;i++)fightStep(1/60);return G.state==='fight'&&G.load<.5&&G.outSpeed>0})()`);
@@ -85,17 +113,27 @@ check('bottom bell waits for player, even after returning to the open tab', `(()
 check('first three landed fish gate novice protection regardless of failed casts', `(()=>{
  S=defaults();S.casts=90;const early=scheduleBite();S.book.carp={count:3,best:.6};return early.gentle&&early.seconds<=6&&!scheduleBite().gentle;
 })()`);
-check('reversal drops tension, slack pickup precedes pulling the fish', `(()=>{
- setupFight('bottom',1);G.gentle=false;G.practice=null;G.headingSeed=0;G.side=.5;G.nextTurn=G.timer+.01;G.load=2;G.looseLine=0;G.hold=false;
- const before=G.distance;fightStep(.1);const distance=G.distance,loose=G.looseLine;
- if(!(distance<before&&loose>.5&&G.load>.5&&G.load<2&&G.turnSign===-1))return false;
- G.hold=true;fightStep(.1);if(G.distance!==distance||G.looseLine>=loose)return false;
- for(let i=0;i<20;i++)fightStep(.05);return G.looseLine===0&&G.distance<distance;
+check('head turn produces geometric slack and a gradual visual unloading', `(()=>{
+ setupFight('bottom',1);G.practice=null;G.nextTurn=G.timer+.01;G.flexLoad=2;G.hold=false;
+ const before=G.distance;fightStep(.1);
+ if(!(G.distance<before&&G.looseLine>.1&&G.load===0&&G.flexLoad>0&&G.flexLoad<2))return false;
+ const length=G.lineOut;G.hold=true;fightStep(.05);
+ return G.lineOut<length&&Math.abs(G.looseLine-Math.max(0,G.lineOut-G.distance-G.raisedLine))<1e-8;
 })()`);
-check('uncollected slack explains the lost fish', `(()=>{
- setupFight('bottom',1);G.gentle=false;G.looseLine=.8;G.looseAge=0;G.hold=false;
- for(let i=0;i<100&&G.state==='fight';i++)fightStep(.05);
- return G.state==='idle'&&logs[0].includes('余线');
+check('switching from fighting bottom to hand and back preserves fish as slack self-tightens', `(()=>{
+ setupFight('bottom',1);slot=0;parked.fill(null);G.gentle=false;G.practice=null;G.hold=false;
+ G.fish.id='rack-fish';G.lineOut=G.distance+.8;G.looseLine=.8;G.inwardTime=.3;G.nextTurn=100;
+ const savedLength=G.lineOut;switchRod(2);
+ for(let i=0;i<60;i++)tickRack(.05);
+ switchRod(0);
+ return G.state==='fight'&&G.fish.id==='rack-fish'&&G.looseLine<.001&&G.load>0&&G.lineOut>=savedLength-1e-8;
+})()`);
+check('unlocked spool and crank move together; locked spool holds its line', `(()=>{
+ setupFight('bottom',2);S.drag=30;G.hold=true;fightStep(.02,true);
+ if(!(G.reelSpeed>0&&G.outSpeed>G.reelSpeed&&G.load<=.600001))return false;
+ const old=G.lineOut;fightStep(.02);
+ if(Math.abs(G.lineOut-old-(G.outSpeed-G.reelSpeed)*.02)>1e-8)return false;
+ S.locked=true;fightStep(.05);return G.outSpeed===0&&G.load>.6;
 })()`);
 check('hand rod has finite forward travel and can regain it', `(()=>{
  setupFight('float',2);G.gentle=false;G.looseLine=0;G.nextTurn=100;G.position=0;G.walkTarget=0;G.surgeTime=2;moveOnBank(1);moveOnBank(1);moveOnBank(1);
@@ -125,12 +163,12 @@ check('two kg bream can be landed with the starter reel after fatigue', `(()=>{
  return G.state==='result'&&landedAt>20;
 })()`);
 check('rod stroke holds distance until lowered and leaves line for the reel', `(()=>{
- setupFight('bottom',1);G.hold=false;G.lift=true;
+ setupFight('bottom',.35);G.hold=false;G.lift=true;
  const start=G.distance;
  for(let i=0;i<15;i++)fightStep(.03);
  if(G.distance>=start||G.reelSpeed!==0||G.raisedLine<=0)return false;
  const gained=G.raisedLine;G.lift=false;fightStep(.02);
- if(Math.abs(G.looseLine-gained)>.001)return false;
+ if(!(G.looseLine>0&&G.looseLine<=gained))return false;
  G.hold=true;for(let i=0;i<30&&G.looseLine>.001;i++)fightStep(.02);
  return G.looseLine===0&&G.raisedLine===0;
 })()`);
@@ -179,6 +217,20 @@ check('base sells spare catch and fulfils the saved bream order exactly once', `
 check('older save can start order and leave base with a bottom rig for the dropoff', `(()=>{
  const old=defaults();delete old.breamOrderDone;old.money=410;S=clean(old);base();depart('bottom');
  return !S.breamOrderDone&&S.money===410&&S.spot===2&&S.hook===1&&S.mode==='bottom'&&!modalType&&spotContext().hab==='hole';
+})()`);
+check('float probes leave both tips unloaded; bottom probe rings twice then rests', `(()=>{
+ const g={state:'nibble',distance:22};startBellMotion(g);
+ const hits=[],original=rodBell;rodBell=(rod,strength)=>hits.push(strength);
+ try{
+  for(let i=0;i<78;i++){advanceBell(g,1/60);if(tipSignal(g,'float')!==0)return false;}
+  if(hits.length!==2||tipSignal(g,'bottom')!==0)return false;
+  g.state='bite';startBellMotion(g);for(let i=0;i<120;i++)advanceBell(g,1/60);
+  return hits.length===6&&hits[2]>hits[0]&&g.distance>22&&tipSignal(g,'float')===0;
+ }finally{rodBell=original;}
+})()`);
+check('first rest on starter reel still pays out under an energetic bream', `(()=>{
+ setupFight('bottom',2);G.fish.species='bream';G.energy=.85;G.surgeTime=.01;G.surge=5;G.runPressure=1;G.headingSeed=0;G.lineOut=G.distance/(1+1.9/400);
+ fightStep(.02);return G.surgeTime===0&&G.runPressure>.9&&G.outSpeed>G.reelSpeed;
 })()`);
 console.log(count+' checks passed.');
 
