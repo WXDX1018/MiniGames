@@ -1,0 +1,126 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>鱼竿受力实验 · 静水远行</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#101e22;color:#e8ede8;font:15px/1.6 system-ui,"Microsoft YaHei"}header{padding:22px 28px;border-bottom:1px solid #ffffff20}h1{font-size:23px;margin:0;color:#edd8a5}header p{margin:5px 0 0;color:#acbfbd}main{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;padding:20px}.views{min-width:0}.stage{height:480px;position:relative;border:1px solid #ffffff25;border-radius:14px;overflow:hidden}canvas{width:100%;height:100%;display:block}#profile{height:260px;background:#14292e;border:1px solid #ffffff20;border-radius:12px;margin-top:16px}aside{background:#192e32;border:1px solid #ffffff20;border-radius:12px;padding:18px}label{display:block;color:#bdd0cb;margin-top:14px}input,select{width:100%;accent-color:#dfc48c}select,button{background:#263f43;color:#f4edda;border:1px solid #ffffff30;border-radius:7px;padding:8px}button{cursor:pointer;margin:5px 3px 0 0}button.on{background:#ddc48b;color:#132526}output{float:right;color:#f1dbab}small{display:block;color:#96b2af;line-height:1.7}.metrics{padding:14px;background:#0f2226;border-radius:8px;margin-top:16px;font-variant-numeric:tabular-nums}.note{padding:18px 26px;color:#b6c9c5;max-width:1300px}.warn{color:#ffb38e}.legend{position:absolute;top:16px;left:20px;background:#102526be;padding:10px 14px;border-radius:8px;font-size:13px;pointer-events:none}.caption{margin:10px 0;color:#b3cbc7}@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}.stage{height:400px}aside{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}header{padding:16px}}</style>
+<header><h1>鱼竿受力实验 · 挂重标定版</h1><p>固定握把、原始朝向与入水点；计算竿身弯曲，鱼线从真实竿尖出发。无需联网，可直接双击运行。</p></header>
+<main><section class="views"><div class="stage"><canvas id="scene" aria-label="鱼竿受力投影视图"></canvas><div class="legend">原游戏投影 · 握把固定<br><span style="color:#c3cbb980">虚线：零负载竿形</span><br><span style="color:#f4ce8f">金色：挂重标定后 · 粉色虚线：旧版</span></div></div><p class="caption">下图为标准水平挂重测试：蓝线在设定挂重下恰好下挠总竿长的 1/3。上图保留原游戏视角；粉色虚线是旧版。</p><canvas id="profile" aria-label="等弧长侧视图"></canvas></section>
+<aside>
+<div><button id="bottom" class="on">带轮竿 2.4m</button><button id="hand">手竿 6.3m</button></div>
+<label for="pull">鱼端拉力 <output id="pullO"></output></label><input id="pull" type="range" min="0" max="14" step=".1" value="4">
+<label for="capacity">安全承载（独立于刚度） <output id="capacityO"></output></label><input id="capacity" type="range" min="2" max="14" step=".5" value="7">
+<label for="reference">1/3 竿长所需挂重（越小越软）<output id="referenceO"></output></label><input id="reference" type="range" min=".5" max="4" step=".1" value="1">
+<label for="action">调性 / EI 分布</label><select id="action"><option value="fast">先径调子 · 竿梢更软</option><option value="medium" selected>中调 · 弯曲较均匀</option><option value="uniform">等截面 · 教科书对照</option></select>
+<label for="drag">卷线器泄力上限 <output id="dragO"></output></label><input id="drag" type="range" min=".2" max="14" step=".1" value="10">
+<label for="side">鱼的左右位置 <output id="sideO"></output></label><input id="side" type="range" min=".15" max=".9" step=".01" value=".68">
+<div><button id="surge">开启冲刺</button><button id="slack">松线</button><button id="reset">恢复默认</button></div>
+<div class="metrics" id="metrics" aria-live="off"></div>
+<small>挂重法参考 CCS。默认带轮竿 1 kgf、手竿 0.5 kgf，中调，来自本轮手感反馈；不是某型号实测数据。手竿无导环，鱼线直接接竿梢。安全承载只影响警示；挂重数据决定刚度。蓝线为固定竖直力，游戏视图则沿鱼线方向受力，两者不会有相同弯曲量。</small>
+</aside></main>
+<div class="note"><strong>模型边界：</strong>不可伸长、渐变刚度、端部鱼线拉力的准静态弹性杆；忽略自重、导环摩擦、分布导环载荷、惯性与材料失效。带轮竿把经过导环的载荷简化为竿尖等效拉力；手竿更接近端部加载。短暂跟随仅作视觉平滑，不冒充真实振动。松线时张力归零，线的下垂为美术曲线。<br><strong>阅读顺序：</strong>保持安全承载 7 kgf，对比挂重 0.5 / 1 / 2 kgf → 移动鱼的位置 → 调低泄力 → 切换松线。此页不修改原游戏。<br><a style="color:#e3cf9e" href="https://engcourses-uofa.ca/books/introduction-to-solid-mechanics/plane-beam-approximations/euler-bernoulli-beam/">基础参考：University of Alberta 梁理论</a> · <a style="color:#e3cf9e" href="https://common-cents.info/part1.pdf">CCS 标准挂重方法</a></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),g0=9.80665;
+const specs={bottom:{length:2.4,grip:.40,seat:.33},hand:{length:6.3,grip:.30}};
+let mode='bottom',pulse=false,slack=false,filtered=4,last=0;
+const references={bottom:1,hand:.5};
+$('reference').addEventListener('input',()=>{references[mode]=+$('reference').value;});
+function eiFactor(u,action){return action==='uniform'?1:action==='medium'?.22+.78*(1-u):.08+.92*(1-u)**2;}
+function compliance(action){let sum=0;for(let i=0;i<400;i++){let u=(i+.5)/400;sum+=(1-u)**2/eiFactor(u,action)/400;}return sum;}
+function rootEIFromRating(capacity,flexLength,alpha,action){return capacity*g0*flexLength**2*compliance(action)/alpha;}
+/* Elastica: M=EI*dtheta/ds; integrate fixed-length elements in the deformed geometry.
+   x/y are metres in the root-axis/load plane. Root tangent is fixed.
+   End force points from the current tip toward the fixed water anchor. */
+function solveRod(length,rootEI,axial,lateral,tension,action='fast',count=64,fixedForce=false){
+ const ds=length/count,a=new Float64Array(count),x=new Float64Array(count+1),y=new Float64Array(count+1);
+ const q=tension*length*length/rootEI,relax=Math.min(.22,.25/(1+q));
+ const tolerance=Math.max(1e-12,Math.min(1e-6,q*1e-7));
+ function rebuild(){x[0]=y[0]=0;for(let i=0;i<count;i++){x[i+1]=x[i]+ds*Math.cos(a[i]);y[i+1]=y[i]+ds*Math.sin(a[i]);}}
+ let residual=Infinity,iterations=0;
+ for(;iterations<1600;iterations++){
+  rebuild();const dx=axial-x[count],dy=lateral-y[count],d=Math.hypot(dx,dy);
+  const fx=fixedForce?0:(d>1e-9?tension*dx/d:0),fy=fixedForce?tension:(d>1e-9?tension*dy/d:0);
+  let angle=0;residual=0;
+  for(let i=0;i<count;i++){
+   const u=(i+.5)/count,ei=rootEI*eiFactor(u,action);
+   const mx=x[count]-(x[i]+x[i+1])/2,my=y[count]-(y[i]+y[i+1])/2;
+   const turn=(mx*fy-my*fx)*ds/ei,target=angle+.5*turn;
+   residual=Math.max(residual,Math.abs(target-a[i]));a[i]+=relax*(target-a[i]);angle+=turn;
+  }
+  if(residual<tolerance)break;
+ }
+ rebuild();return {x,y,residual,iterations,ds};
+}
+
+const calibrationCache=new Map();
+function calibrate(L,grip,reference,action){
+ const key=[L,grip,reference,action].join('|');if(calibrationCache.has(key))return calibrationCache.get(key);
+ const lf=L-grip,F=reference*g0,target=L/3;
+ let lo=F*lf*lf*.02,hi=F*lf*lf*100;
+ // Search descending from a stiff, stable rod to bracket the target on its physical branch.
+ let stiff=hi,soft=hi;
+ for(let i=0;i<60;i++){soft=stiff*.8;const r=solveRod(lf,soft,0,100,F,action,64,true);if(r.y.at(-1)>=target){lo=soft;hi=stiff;break;}stiff=soft;}
+ for(let i=0;i<32;i++){const mid=(lo+hi)/2,r=solveRod(lf,mid,0,100,F,action,64,true);if(r.y.at(-1)>target)lo=mid;else hi=mid;}
+ const EI=(lo+hi)/2,beam=solveRod(lf,EI,0,100,F,action,64,true),out={EI,beam,error:Math.abs(beam.y.at(-1)-target)};
+ calibrationCache.set(key,out);return out;
+}
+
+function getSettings(){return {pull:+$('pull').value,capacity:+$('capacity').value,reference:+$('reference').value,action:$('action').value,drag:+$('drag').value,side:+$('side').value};}
+function sample(beam,s){let k=clamp(s/beam.ds,0,beam.x.length-1),i=Math.min(beam.x.length-2,Math.floor(k)),f=k-i;return {x:beam.x[i]*(1-f)+beam.x[i+1]*f,y:beam.y[i]*(1-f)+beam.y[i+1]*f};}
+function geometry(w,h,T,c,legacy=false){
+ const spec=specs[mode],L=spec.length,grip=spec.grip,lf=L-grip;
+ const ray=(px,py)=>[(px/w-.5)*1.7,.5-py/h,1],dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ const bx=w*.61,by=h*1.014,ux=w*(mode==='hand'?.575:.51),uy=h*(mode==='hand'?.27:.48);
+ const root=ray(bx,by).map(n=>n*.85),aim=ray(ux,uy),aa=dot(aim,aim),ar=dot(aim,root);
+ const z=(ar+Math.sqrt(ar*ar+aa*(L*L-dot(root,root))))/aa;
+ const axis=aim.map((n,i)=>(n*z-root[i])/L),start=root.map((n,i)=>n+axis[i]*grip);
+ const distance=22,tx=w*c.side,ty=h*(.83-.45*(1-Math.exp(-distance/19)));
+ const end=ray(tx,ty).map(n=>n*(.85+distance)),rel=end.map((n,i)=>n-start[i]);
+ const axial=dot(rel,axis),normal=rel.map((n,i)=>n-axial*axis[i]),lateral=Math.hypot(...normal);
+ const EI=legacy?rootEIFromRating(c.capacity,lf,.4,c.action):calibrate(L,grip,c.reference,c.action).EI,beam=solveRod(lf,EI,axial,lateral,T*g0,c.action);
+ function world(s){const p=s<=grip?{x:s,y:0}:sample(beam,s-grip);return root.map((n,i)=>n+axis[i]*(s<=grip?p.x:grip+p.x)+normal[i]/Math.max(lateral,1e-10)*p.y);}
+ function project(v){return {x:w*(.5+v[0]/v[2]/1.7),y:h*(.5-v[1]/v[2])};}
+ return {L,grip,beam,EI,point:s=>project(world(s)),zero:{x:ux,y:uy},base:{x:bx,y:by},anchor:{x:tx,y:ty}};
+}
+function fit(canvas){const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(r.width*d)||canvas.height!==Math.round(r.height*d)){canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);}let ctx=canvas.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return {ctx,w:r.width,h:r.height};}
+function drawScene(canvas,geo,T,old){
+ const {ctx:c,w,h}=fit(canvas);const bg=c.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#8bafb3');bg.addColorStop(.37,'#c4d4bf');bg.addColorStop(.38,'#5f8d89');bg.addColorStop(1,'#183e43');c.fillStyle=bg;c.fillRect(0,0,w,h);
+ c.fillStyle='#42695e';c.beginPath();c.moveTo(0,h*.39);for(let i=0;i<=60;i++)c.lineTo(w*i/60,h*(.35-.024*Math.sin(i*1.8)-.017*Math.cos(i*.8)));c.lineTo(w,h*.4);c.lineTo(0,h*.4);c.fill();
+ c.strokeStyle='#d0e2d51c';c.lineWidth=1;for(let i=0;i<28;i++){let y=h*(.43+i*.021);c.beginPath();c.moveTo((Math.sin(i*8)*.45+.5)*w,y);c.lineTo((Math.sin(i*8)*.45+.5)*w+55+i*2,y);c.stroke();}
+ c.setLineDash([6,6]);c.strokeStyle='#ced5c663';c.beginPath();c.moveTo(geo.base.x,geo.base.y);c.lineTo(geo.zero.x,geo.zero.y);c.stroke();c.setLineDash([]);
+ if(old){c.setLineDash([5,4]);c.strokeStyle='#f2a8c4';c.lineWidth=2.5;c.beginPath();for(let i=0;i<=64;i++){const p=old.point(old.L*i/64);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);}c.stroke();c.setLineDash([]);}
+ const pts=Array.from({length:65},(_,i)=>geo.point(geo.L*i/64));
+ for(let i=0;i<64;i++){let u=i/64;c.strokeStyle=i%8===0?'#e4d4a5':'#86a79d';c.lineWidth=11*(1-.88*u);c.beginPath();c.moveTo(pts[i].x,pts[i].y);c.lineTo(pts[i+1].x,pts[i+1].y);c.stroke();}
+ const grip=geo.point(geo.grip);c.strokeStyle='#af8958';c.lineWidth=14;c.beginPath();c.moveTo(geo.base.x,geo.base.y);c.lineTo(grip.x,grip.y);c.stroke();
+ if(mode==='bottom'){const seat=geo.point(specs.bottom.seat);c.fillStyle='#94aaa2';c.fillRect(seat.x-24,seat.y-14,20,26);c.strokeStyle='#d1c296';c.lineWidth=3;c.beginPath();c.moveTo(seat.x-18,seat.y+8);c.lineTo(seat.x-36,seat.y+18);c.stroke();}
+ if(mode==='bottom')for(let j=2;j<=9;j++){const s=geo.L*j/9,p=geo.point(s),p0=geo.point(Math.max(0,s-.01)),dx=p.x-p0.x,dy=p.y-p0.y;const a=Math.atan2(dy,dx);c.save();c.translate(p.x,p.y);c.rotate(a);c.strokeStyle='#e2d3a8';c.lineWidth=1.2;c.beginPath();c.ellipse(0,0,2.5,4,0,0,Math.PI*2);c.stroke();c.restore();}
+ const tip=pts[64],A=geo.anchor;c.strokeStyle='#f3dfaa';c.lineWidth=1.4;c.beginPath();c.moveTo(tip.x,tip.y);
+ if(T<.02)c.quadraticCurveTo((tip.x+A.x)/2,(tip.y+A.y)/2+h*.11,A.x,A.y);else c.lineTo(A.x,A.y);c.stroke();
+ c.strokeStyle='#f4e2ac';c.beginPath();c.ellipse(A.x,A.y,12,4,0,0,Math.PI*2);c.stroke();
+ c.fillStyle='#f4dfad';c.font='13px system-ui';c.fillText('入水点固定 · 可左右调整',Math.min(w-180,A.x+15),A.y-10);
+ c.fillStyle='#f9d591';c.beginPath();c.arc(tip.x,tip.y,3.5,0,7);c.fill();
+ c.fillStyle='#102a2cdd';c.fillRect(18,h-63,Math.min(430,w-36),44);c.fillStyle='#e7dfc6';c.fillText('线张力 '+T.toFixed(2)+' kgf · '+(slack?'松线回直':mode==='bottom'?'泄力限制后传至竿尖':'固定线直接传力'),30,h-35);
+}
+function drawProfile(geo,cfg){
+ const calibrated=calibrate(geo.L,geo.grip,cfg.reference,cfg.action);geo={...geo,beam:calibrated.beam};
+ const {ctx:c,w,h}=fit($('profile'));c.clearRect(0,0,w,h);const pad=38,scale=Math.min((w-100)/geo.L,(h-65)/(geo.L*.7)),base={x:pad,y:45};
+ c.strokeStyle='#8fa9a355';c.setLineDash([4,5]);c.beginPath();c.moveTo(base.x,base.y);c.lineTo(base.x+scale*geo.L,base.y);c.stroke();c.setLineDash([]);
+ c.lineWidth=3;c.strokeStyle='#8bd8eb';c.beginPath();c.moveTo(base.x,base.y);c.lineTo(base.x+scale*geo.grip,base.y);for(let i=1;i<geo.beam.x.length;i++)c.lineTo(base.x+scale*(geo.grip+geo.beam.x[i]),base.y+scale*geo.beam.y[i]);c.stroke();
+ c.strokeStyle='#edcf8c66';c.setLineDash([3,4]);c.beginPath();c.moveTo(pad,45+scale*geo.L/3);c.lineTo(w-30,45+scale*geo.L/3);c.stroke();c.setLineDash([]);c.fillStyle='#b7cbc5';c.font='12px system-ui';c.fillText('标准挂重 '+cfg.reference.toFixed(1)+' kgf → 下挠 '+(geo.L/3).toFixed(2)+' m（L/3）；误差 '+calibrated.error.toExponential(1)+' m',pad,h-20);
+}
+function refresh(now){
+ const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;const cfg=getSettings();
+ const fish=cfg.pull*(pulse?1+.42*Math.sin(now/370)+.16*Math.sin(now/147):1);
+ const target=slack?0:mode==='hand'?fish:Math.min(fish,cfg.drag);
+ filtered+=(target-filtered)*(1-Math.exp(-dt/.10));if(Math.abs(filtered-target)<1e-6)filtered=target;
+ const r=$('scene').getBoundingClientRect(),geo=geometry(r.width,r.height,filtered,cfg);
+ drawScene($('scene'),geo,filtered,geometry(r.width,r.height,filtered,cfg,true));drawProfile(geo,cfg);
+ for(const id of ['pull','capacity','reference','drag','side'])$(id+'O').textContent=cfg[id].toFixed(1)+(id==='side'?'': ' kgf');
+ const tip=geo.beam.x.length-1,def=geo.beam.y[tip],usage=filtered/cfg.capacity;
+ $('metrics').innerHTML='鱼的瞬时拉力：'+fish.toFixed(2)+' kgf<br>传到竿尖：'+filtered.toFixed(2)+' kgf<br>参考承载比：'+(usage*100).toFixed(0)+'%<br>根部 EI：'+geo.EI.toFixed(1)+' N·m²<br>侧向竿尖位移：'+def.toFixed(3)+' m<br>旧版同载位移：'+geometry(r.width,r.height,filtered,cfg,true).beam.y.at(-1).toFixed(3)+' m<br>求解残差：'+geo.beam.residual.toExponential(1)+' rad'+(geo.beam.residual>1e-4?'<br><span class="warn">求解未收敛，请降低负载/柔度</span>':'')+(usage>1?'<br><span class="warn">超出标称参考承载；不模拟断裂</span>':'');
+ requestAnimationFrame(refresh);
+}
+for(const key of ['bottom','hand'])$(key).onclick=()=>{references[mode]=+$('reference').value;mode=key;$('reference').value=references[key];$('bottom').classList.toggle('on',key==='bottom');$('hand').classList.toggle('on',key==='hand');$('drag').disabled=key==='hand';};
+$('surge').onclick=()=>{pulse=!pulse;$('surge').classList.toggle('on',pulse);};
+$('slack').onclick=()=>{slack=!slack;$('slack').classList.toggle('on',slack);};
+$('reset').onclick=()=>{for(const [k,v]of Object.entries({pull:4,capacity:7,reference:1,action:'medium',drag:10,side:.68}))$(k).value=v;mode='bottom';references.bottom=1;references.hand=.5;pulse=slack=false;$('surge').classList.remove('on');$('slack').classList.remove('on');$('bottom').classList.add('on');$('hand').classList.remove('on');$('drag').disabled=false;};
+requestAnimationFrame(refresh);
+</script></html>
