@@ -29,24 +29,58 @@ function fishWeight(f,c=spotContext()){
  const layer=Math.exp(-Math.abs(z/c.depth-f.layer)*3);
  return (f.max>4?.48:1)*habitat*depthFit*(active?1:.14)*layer;
 }
-function pool(){const c=spotContext(G.state==='idle'?castDistance():G.distance);return compatible().map(f=>({f,w:fishWeight(f,c)}));}
+const bayBaitFit={
+ crucian:{bread:1.5,corn:1.15},roach:{bread:1.65,larva:1.2},
+ bream:{larva:1.35,corn:1.05},carp:{corn:2,bread:1.3,worm:.75},
+ perch:{larva:1.8},tench:{corn:1.3}
+};
+const bayDensity={grass:.74,silt:.72,hole:.76};
+function bayFishing(){return S.water===0&&S.spot===0&&S.mode!=='spin';}
+function pool(c=spotContext(G.state==='idle'?castDistance():G.distance)){
+ const bay=bayFishing(),cap=hookCapacity();
+ return compatible().filter(f=>f.min<cap).map(f=>{
+  let w=fishWeight(f,c);
+  if(bay){
+   const hookFit=S.hook===0?1:S.hook===1&&f.max<1?.55:S.hook===2&&f.max<3?.23:1;
+   w*=hookFit*(bayBaitFit[f.id]?.[S.bait]??1);
+  }
+  return {f,w};
+ });
+}
 function biteRate(){return S.mode==='float'?.078:.018;}
 function caughtSoFar(){return Object.values(S.book).reduce((sum,row)=>sum+row.count,0);}
+function bayOutlook(context){
+ const choices=pool(context),total=choices.reduce((sum,row)=>sum+row.w,0);
+ const activity=clamp(.57+total*.55,.57,1.8)*bayDensity[context.hab];
+ const lead=choices.reduce((best,row)=>!best||row.w>best.w?row:best,null);
+ const note=!lead?'当前钩饵无目标鱼':(activity>=1.15?'鱼口较密':activity>=.8?'鱼口一般':'鱼口较稀')+
+  ' · '+(lead.w/total>=.55?'常见 '+lead.f.name:'鱼种较杂');
+ return {choices,activity,note};
+}
+function landingHint(context){
+ const where=habitatName(context.hab,S.water,context.spot??S.spot)+' · '+context.depth.toFixed(1)+' m';
+ return where+' · '+(bayFishing()?bayOutlook(context).note:compatible().length?'当前钩饵可吸引 '+compatible().length+' 种鱼':'当前钩饵无目标鱼');
+}
+function syncLandingHint(){
+ const info=G.state!=='idle'&&G.castNote;
+ $('fit').textContent=info?'本竿 · '+habitatName(info.hab,S.water,info.spot)+' · '+info.depth.toFixed(1)+' m'+(info.outlook?' · '+info.outlook:''):'预计落点 · '+landingHint(spotContext());
+ $('fit').dataset.hour=String(Math.floor(S.time/60));
+}
 function scheduleBite(){
  const gentle=caughtSoFar()<3;
- const seconds=gentle?3+Math.random()*3:Math.min(85,3-Math.log(Math.max(.0001,1-Math.random()))/biteRate());
- return {gentle,seconds};
+ const outlook=bayFishing()?bayOutlook(spotContext()):null;
+ const choices=outlook?.choices??null;
+ const rate=biteRate()*(outlook?.activity??1);
+ const seconds=gentle?3+Math.random()*3:Math.min(choices?125:85,3-Math.log(Math.max(.0001,1-Math.random()))/rate);
+ return {gentle,seconds,choices,note:outlook?.note??''};
 }
-function rollFish(){
- const available=compatible();
- if(!available.length)return null;
+function rollFish(choices=pool()){
  const cap=hookCapacity();
- const choices=pool().filter(({f})=>f.min<cap);
  if(!choices.length)return null;
  const targetPerch=S.water===1 && S.spot===1 && S.bait==='larva' && S.hook>0;
- for(const row of choices)if(targetPerch && row.f.id==='perch')row.w*=15;
- let ticket=Math.random()*choices.reduce((total,row)=>total+row.w,0);
- const f=(choices.find(row=>(ticket-=row.w)<=0)||choices.at(-1)).f;
+ const weightFor=row=>targetPerch&&row.f.id==='perch'?row.w*15:row.w;
+ let ticket=Math.random()*choices.reduce((total,row)=>total+weightFor(row),0);
+ const f=(choices.find(row=>(ticket-=weightFor(row))<=0)||choices.at(-1)).f;
  const roll=Math.random();
  const rarity=G.gentle?'normal':roll<.035?'blue':roll<.19?'star':'normal';
  const deepBream=f.id==='bream' && S.water===0 && S.spot===0 && spotContext(G.distance).hab==='hole';
@@ -55,9 +89,9 @@ function rollFish(){
  return {id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),species:f.id,weight,rarity,value:fishValue(f,weight,rarity),water:S.water};
 }
 function hookCapacity(){return [.65,2.4,8][S.hook||0];}
-function rig(){
- const reel=GEAR.reel[S.gear.reel][2];
- return {rod:7*GEAR.rod[S.gear.rod][2],line:GEAR.line[S.gear.line][2],mechanism:3.5*reel,dragMax:[2,4,7][S.gear.reel],speed:(S.mode==='bottom'?6.5:5)*reel,torque:3.6*reel,length:rodDimensions[S.mode].length};
+function rig(gear=S.gear){
+ const reel=GEAR.reel[gear.reel][2];
+ return {rod:7*GEAR.rod[gear.rod][2],line:GEAR.line[gear.line][2],mechanism:3.5*reel,dragMax:[2,4,7][gear.reel],speed:(S.mode==='bottom'?6.5:5)*reel,torque:3.6*reel,length:rodDimensions[S.mode].length};
 }
 function syncRig(){const r=rig();$('lock').textContent=S.locked?'解锁泄力':'锁轮';$('quickLock').textContent=S.locked?'解锁 · L':'锁轮 · L';$('quickLock').hidden=S.mode==='float';$('quickLock').setAttribute('aria-pressed',String(S.locked));$('drag').disabled=!!S.locked;$('dragPanel').hidden=S.mode==='float';$('power').value=S.power;$('power').disabled=G.state!=='idle';$('powerLabel').textContent=S.power+'% · '+castDistance()+' m';$('drag').value=S.drag;$('dragLabel').textContent=(r.dragMax*S.drag/100).toFixed(2)+' kgf';}
 function reelMotion(g,locked){
@@ -74,7 +108,7 @@ function weakestPart(r,hand){
 function lineContact(){
  const obstacle=bankObstacle();
  if(!obstacle||G.distance<=obstacle.z)return null;
- const rodX=(G.steer||0)*1.7;
+ const rodX=(G.steerPose||0)*1.7;
  const fishX=(G.target.x-.5)*14+(G.side||0)*2.8;
  const lineX=rodX+(fishX-rodX)*obstacle.z/Math.max(.1,G.distance);
  return Math.abs(lineX-obstacle.x)<obstacle.radius?{avoid:lineX>=obstacle.x?1:-1}:null;
@@ -103,7 +137,7 @@ function fishHeading(dt,run,command){
  }else if(!run&&side*turn>.72){
   G.turnSign=-turn;
  }
- const steering=G.steer||0;
+ const steering=G.steerPose||0;
  const bearing=Math.atan2(side*2.8-steering*1.7,Math.max(.7,G.distance));
  const lateralSpeed=Math.min(2.1,.35+.42*G.swimForce);
  const lateralDrive=Math.sin(G.swimHeading)*lateralSpeed;
@@ -125,7 +159,7 @@ function reelFightStep(dt,instant,r,along,run){
  const oldLift=G.raisedLine||0;
  G.liftTime=G.lift?(G.liftTime||0)+dt:0;
  const stroke=G.lift?Math.min(dt,Math.max(0,.65-G.liftTime+dt)):0;
- G.raisedLine=G.lift?oldLift+stroke*3/(1+force/r.rod)*(run?.15:1):0;
+ G.raisedLine=G.lift?Math.min(1.95,oldLift+stroke*3/(1+force/r.rod)*(run?.15:1)):Math.max(0,oldLift-4.5*dt);
  const resistance=force/r.torque;
  let wind=G.hold?r.speed/(1+resistance**2*3.5):0;
  const free=Math.max(.15,G.distance+dt*Math.max(-1.9,mobility*demand));
@@ -169,6 +203,9 @@ function fightStep(dt,instant=false,headingCommand){
  G.surgeTime=Math.max(0,G.surgeTime-dt);
  const run=G.surgeTime>0;
  const lift=hand?G.hold:G.lift;
+ const poseBlend=1-Math.exp(-dt*12);
+ G.steerPose=(G.steerPose||0)+((G.steer||0)-(G.steerPose||0))*poseBlend;
+ G.liftPose=(G.liftPose||0)+((lift?1:0)-(G.liftPose||0))*poseBlend;
  // A loaded bottom rig keeps paying out as the fish settles after a run.
  const impulse=run?1:0;
  G.runPressure=impulse+((G.runPressure||0)-impulse)*Math.exp(-dt*(run?8:1.4));
@@ -196,15 +233,17 @@ function fightStep(dt,instant=false,headingCommand){
   reelFightStep(dt,instant,r,along,run);
   G.flexLoad=instant?G.load:G.load+((G.flexLoad??G.load)-G.load)*Math.exp(-dt*8);
  }else{
-  const slack=G.looseLine||0;
+  const previousSlack=G.looseLine||0;
+  const slack=previousSlack>.001?Math.max(0,previousSlack+step*(step>0?.6:1)):0;
   // First use the slack. Even a large fish only takes it up at swimming speed.
   const change=clamp(clamp(along,-1.9,2.5)*dt,-G.distance,slack);
   G.distance+=change;
   G.looseLine=slack-change;
   if(G.looseLine>.001){
    G.load=(G.load||0)*Math.exp(-dt*22);G.tension=G.load/Math.min(r.rod,r.line);
-   G.over=0;G.outSpeed=0;G.reelSpeed=G.hold?1.5:0;
-   G.looseLine=Math.max(0,G.looseLine-G.reelSpeed*dt+Math.min(0,step));
+   G.over=0;G.outSpeed=0;G.liftTime=0;
+   const recovered=lift?Math.min(G.looseLine,1.5*dt):0;
+   G.reelSpeed=recovered/dt;G.looseLine-=recovered;
    G.looseAge=(G.looseAge||0)+dt;G.lineOut=G.castLength;
    if(G.looseLine>.001&&G.looseAge>4&&!G.gentle)return idle('余线持续未收，鱼吐钩了。');
   }else{
@@ -255,10 +294,14 @@ function fightStep(dt,instant=false,headingCommand){
 }
 function rigHUD(){const c=G.state!=='idle'&&G.castNote?G.castNote:spotContext(),fighting=G.state==='fight';
  const style=S.mode==='spin'?(G.lift?'抽停':G.hold?'匀速收饵':'停顿下沉'):'';
- $('telemetry').textContent=fighting?'鱼力 '+(G.fishForce||0).toFixed(2)+' kgf · 实载 '+(G.load||0).toFixed(2)+' kgf\n'+((G.outSpeed||0)>(G.reelSpeed||0)?'净出线 ':'净回线 ')+Math.abs((G.outSpeed||0)-(G.reelSpeed||0)).toFixed(1)+' m/s · '+(S.mode==='float'?'固定线':S.locked?'锁轮':('泄力 '+(rig().dragMax*S.drag/100).toFixed(2)+' kgf')):HABNAMES[c.hab]+' · 水深 '+c.depth.toFixed(1)+' m · 投距 '+(G.state==='idle'?castDistance():G.castLength)+' m'+(style?' · '+style:'');
+ const equipment=rig(),hand=S.mode==='float';
+ const net=(G.outSpeed||0)-(G.reelSpeed||0);
+ const movement=Math.abs(net)<.025?'线长持平':(net>0?'净出线 ':'净回线 ')+Math.abs(net).toFixed(1)+' m/s';
+ const lineState=hand?'固定线':movement+' · '+(S.locked?'锁轮':'泄力 '+(equipment.dragMax*S.drag/100).toFixed(2)+' kgf');
+ $('telemetry').textContent=fighting?'鱼力 '+(G.fishForce||0).toFixed(2)+' kgf · 实载 '+(G.load||0).toFixed(2)+' kgf\n'+lineState:habitatName(c.hab,S.water,c.spot??S.spot)+' · 水深 '+c.depth.toFixed(1)+' m · 投距 '+(G.state==='idle'?castDistance():G.castLength)+' m'+(style?' · '+style:'');
  $('telemetry').textContent+='\n竿 '+rig().rod+' kgf · 线 '+rig().line+' kgf'+(S.mode==='float'?'':' · 轮机构 '+(+rig().mechanism.toFixed(2))+' kgf · 最大泄力 '+rig().dragMax+' kgf');
  if(fighting){
-  const equipment=rig(), percent=limit=>Math.round(100*G.load/limit)+'%';
+  const percent=limit=>Math.round(100*G.load/limit)+'%';
   $('telemetry').textContent+='\n当前负载　竿 '+percent(equipment.rod)+'　线 '+percent(equipment.line)+(S.mode==='float'?'':'　轮 '+percent(equipment.mechanism));
   if(S.mode!=='float')$('telemetry').textContent+='\n摇回 '+G.reelSpeed.toFixed(1)+' / 滑出 '+G.outSpeed.toFixed(1)+' m/s';
  }
